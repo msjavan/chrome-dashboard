@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>دستیار هوشمند تب جدید</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="projects-menu" class="projects-menu">
+    <button id="toggle-projects-menu" class="icon-btn" type="button" aria-label="باز کردن نوار پروژه‌ها"
+            title="باز کردن نوار پروژه‌ها" aria-expanded="false" aria-controls="projects-panel">
+      <span class="hamburger-icon" aria-hidden="true"></span>
+    </button>
+    <aside id="projects-panel" class="projects-card" aria-labelledby="projects-heading" hidden>
+      <h2 id="projects-heading">پروژه‌ها</h2>
+      <p id="project-status" class="muted small" role="status">در حال دریافت فهرست پروژه‌ها…</p>
+      <ul id="project-list" class="project-list" aria-labelledby="projects-heading"></ul>
+      <div class="project-actions">
+        <button id="scan-projects-btn" class="primary-btn" type="button" disabled>بررسی پروژه‌ها</button>
+        <button id="rescan-all-btn" class="ghost-btn" type="button" title="بررسی دوباره پروژه‌های انتخاب‌شده بدون کش" disabled>اسکن کامل</button>
+        <button id="apply-project-filter" class="ghost-btn" type="button" disabled>اعمال فیلتر</button>
+        <button id="clear-project-filter" class="ghost-btn" type="button" disabled>حذف فیلتر</button>
+      </div>
+    </aside>
+  </div>
+
+  <div class="page-frame">
+  <div class="page">
+    <header class="topbar">
+      <div class="brand">
+        <img class="brand-logo" src="icons/icon48.png" alt="" width="42" height="42">
+        <div>
+          <h1>دستیار هوشمند تب جدید</h1>
+          <p id="today-label" class="muted small">—</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="status-pill" class="status-pill checking" type="button" title="بررسی اتصال به سرور OpenCode">
+          <span class="status-dot" aria-hidden="true"></span><span id="status-text" role="status">در حال بررسی اتصال…</span>
+        </button>
+        <button id="open-settings" class="icon-btn" type="button" title="تنظیمات" aria-label="تنظیمات">⚙</button>
+      </div>
+    </header>
+
+    <nav class="view-nav" aria-label="نمای صفحه">
+      <button id="show-dashboard" type="button" class="ghost-btn" aria-controls="dashboard-view" aria-pressed="true">داشبورد</button>
+      <button id="show-task-list" type="button" class="ghost-btn" aria-controls="tasks-view" aria-pressed="false">فهرست موارد</button>
+    </nav>
+
+    <main class="layout">
+      <section id="dashboard-view" class="dashboard" aria-labelledby="dashboard-heading">
+        <div class="summary-card">
+          <div class="summary-main">
+            <h2 id="dashboard-heading" class="summary-title" tabindex="-1">نمای کلی</h2>
+            <p id="summary-text" class="summary-sub muted">هنوز موردی ثبت نشده است</p>
+          </div>
+          <div class="progress-wrap">
+            <div class="progress-meta"><span>پیشرفت</span><span id="progress-label">۰٪</span></div>
+            <div class="progress-track"><div id="progress-bar" class="progress-bar"></div></div>
+          </div>
+        </div>
+        <dl class="dashboard-stats">
+          <div class="card dashboard-stat"><dt>موارد باز</dt><dd id="dashboard-open">۰</dd></div>
+          <div class="card dashboard-stat"><dt>انجام‌شده</dt><dd id="dashboard-done">۰</dd></div>
+          <div class="card dashboard-stat dashboard-urgent"><dt>فوری</dt><dd id="dashboard-urgent">۰</dd></div>
+          <div class="card dashboard-stat dashboard-overdue"><dt>گذشته از سررسید</dt><dd id="dashboard-overdue">۰</dd></div>
+        </dl>
+        <div class="dashboard-columns">
+          <section class="card" aria-labelledby="dashboard-focus-heading">
+            <div class="card-head">
+              <h3 id="dashboard-focus-heading">اولویت‌های پیگیری</h3>
+              <button id="dashboard-add-task" type="button" class="primary-btn small-btn">افزودن مورد</button>
+            </div>
+            <ul id="dashboard-focus" class="dashboard-list"></ul>
+            <p id="dashboard-focus-empty" class="muted small">مورد بازی برای پیگیری نیست.</p>
+          </section>
+          <section class="card" aria-labelledby="dashboard-projects-heading">
+            <div class="card-head"><h3 id="dashboard-projects-heading">پروژه‌های دارای موارد باز</h3></div>
+            <ul id="dashboard-projects" class="dashboard-list"></ul>
+            <p id="dashboard-projects-empty" class="muted small">پروژه‌ای با مورد باز ثبت نشده است.</p>
+          </section>
+        </div>
+      </section>
+      <section id="tasks-view" class="card tasks-card" aria-labelledby="tasks-heading" hidden>
+        <div class="card-head">
+          <div>
+            <h2 id="tasks-heading" tabindex="-1">مسائلی که باید به آنها توجه شود</h2>
+            <p class="muted small">فهرست شخصی شما — مرتب شده بر اساس اولویت و سررسید</p>
+          </div>
+          <div class="head-actions">
+            <button id="inbox-scan-btn" class="ghost-btn small-btn" type="button" title="بررسی اسناد 00-inbox و سازماندهی آنها در پروژهها">📥 کارتابل ورودی</button>
+            <button id="merge-duplicates-btn" class="ghost-btn small-btn" type="button" title="شناسایی و ادغام موارد تکراری و اتصال موارد بدون پروژه">🧹 ادغام و اتصال</button>
+            <button id="add-task-btn" class="primary-btn" type="button">＋ افزودن مورد</button>
+          </div>
+        </div>
+
+        <div id="scan-progress" class="scan-progress" hidden>
+          <div class="scan-progress-head">
+            <span id="scan-progress-label">آماده برای بررسی</span>
+            <span id="scan-progress-percent">۰٪</span>
+          </div>
+          <div class="scan-progress-track"><div id="scan-progress-bar" class="scan-progress-bar"></div></div>
+          <p id="scan-progress-detail" class="muted small">—</p>
+        </div>
+
+        <form id="task-form" class="task-form" hidden>
+          <input id="task-title" type="text" maxlength="160" placeholder="عنوان مسئله (مثلاً: بررسی قرارداد پروژه)" required>
+          <textarea id="task-note" rows="2" maxlength="1000" placeholder="توضیح مختصر (اختیاری)"></textarea>
+          <div class="form-row">
+            <label>اولویت
+              <select id="task-priority">
+                <option value="urgent">فوری</option>
+                <option value="high">مهم</option>
+                <option value="medium" selected>متوسط</option>
+                <option value="low">معمولی</option>
+              </select>
+            </label>
+            <label>پروژه
+              <select id="task-project">
+                <option value="">بدون پروژه</option>
+              </select>
+            </label>
+            <label>سررسید
+              <input id="task-due" type="date">
+            </label>
+          </div>
+          <div class="form-actions">
+            <button id="save-task-btn" class="primary-btn" type="submit">ذخیره</button>
+            <button id="cancel-task-btn" class="ghost-btn" type="button">لغو</button>
+          </div>
+        </form>
+
+        <div class="filter-bar">
+          <div class="filter-summary">
+            <p id="active-filter-summary" class="small" role="status"></p>
+            <button id="clear-task-filters" class="link-btn" type="button" hidden>پاک کردن فیلترها</button>
+          </div>
+          <div id="priority-filters" class="chip-row" aria-label="فیلتر اولویت"></div>
+        </div>
+
+        <div id="merge-result" class="merge-result" hidden>
+          <p id="merge-result-text" role="status"></p>
+          <button id="dismiss-merge-result" class="icon-btn" type="button" aria-label="بستن نتیجهٔ ادغام">×</button>
+        </div>
+
+        <ul id="task-list" class="task-list"></ul>
+        <p id="task-empty" class="empty-state" hidden>هنوز موردی ثبت نکردهاید. با دکمه «افزودن مورد» شروع کنید.</p>
+      </section>
+
+    </main>
+
+    <footer class="footer">
+      <span>دستیار محلی شما — بدون ارسال داده به سرویسهای شخص ثالث</span>
+      <button id="open-help" class="link-btn" type="button">راهنما و عیب یابی</button>
+    </footer>
+  </div>
+  </div>
+
+  <button id="open-activity-report" class="activity-launcher" type="button" aria-label="باز کردن گزارش فعالیت‌ها"
+          title="گزارش فعالیت‌ها" aria-expanded="false" aria-controls="scan-report">
+    <span aria-hidden="true" dir="ltr">&gt;_</span>
+  </button>
+  <section id="scan-report" class="activity-report" aria-labelledby="activity-heading" hidden>
+    <header class="activity-head">
+      <div>
+        <h2 id="activity-heading" tabindex="-1">گزارش فعالیت‌ها</h2>
+        <p id="activity-count" class="muted small"></p>
+      </div>
+      <div class="activity-actions">
+        <button id="minimize-activity-report" class="icon-btn" type="button" aria-label="کوچک‌سازی پنجره" title="کوچک‌سازی پنجره">−</button>
+        <button id="resize-activity-report" class="icon-btn" type="button" aria-label="بزرگ‌نمایی پنجره" title="بزرگ‌نمایی پنجره" aria-pressed="false">⤢</button>
+        <button id="close-activity-report" class="icon-btn" type="button" aria-label="بستن پنجره" title="بستن پنجره">×</button>
+      </div>
+    </header>
+    <div class="activity-body">
+      <details id="scan-results" class="scan-report" hidden>
+        <summary>جزئیات آخرین اسکن پروژه‌ها</summary>
+        <div id="scan-report-body" class="scan-report-body"></div>
+      </details>
+      <details id="inbox-report" class="scan-report" hidden>
+        <summary>جزئیات آخرین بررسی کارتابل ورودی</summary>
+        <div id="inbox-report-body" class="scan-report-body"></div>
+      </details>
+      <p id="activity-empty" class="muted small">هنوز رویدادی ثبت نشده است.</p>
+      <ol id="activity-log" class="activity-log" aria-label="رویدادها، تازه‌ترین در ابتدا"></ol>
+    </div>
+  </section>
+
+  <!-- تنظیمات -->
+  <div id="settings-modal" class="modal" hidden>
+    <div class="modal-backdrop" data-close="settings-modal"></div>
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <div class="modal-head">
+        <h2 id="settings-title">تنظیمات</h2>
+        <button class="icon-btn" type="button" data-close="settings-modal" aria-label="بستن">✕</button>
+      </div>
+      <form id="settings-form">
+        <label>ظاهر
+          <select id="setting-theme">
+            <option value="system">همراه با سیستم</option>
+            <option value="day">روز</option>
+            <option value="night">شب</option>
+            <option value="ocean">اقیانوس</option>
+            <option value="forest">جنگل</option>
+            <option value="lavender">اسطوخودوس</option>
+          </select>
+        </label>
+        <label>آدرس سرور OpenCode
+          <input id="setting-base-url" type="url" dir="ltr" placeholder="http://localhost:4096" required>
+        </label>
+        <label>مسیر پروژه
+          <input id="setting-directory" type="text" dir="ltr" placeholder="مسیر پوشهٔ پروژه‌ها">
+          <span class="hint">جلسه OpenCode در این پوشه آغاز میشود و اسکن پروژهها از همینجا انجام میشود.</span>
+        </label>
+        <label>رمز سرویس
+          <input id="setting-token" type="password" dir="ltr" placeholder="password موجود در service status">
+          <span class="hint">بصورت Basic Auth (نام کاربری opencode) ارسال میشود؛ پس از ریستارت سرویس باید بهروز شود.</span>
+        </label>
+        <label>پوشه مهارتها (اختیاری)
+          <input id="setting-skills-dir" type="text" dir="ltr" placeholder="خالی = کنار پوشه پروژهها (.opencode\\skills)">
+          <span class="hint">مهارتهای ساختهشده توسط دکمه «بررسی پروژهها» در اینجا ذخیره میشوند. برای ذخیره سراسری میتوانید مسیر ~/.config/opencode/skills را وارد کنید.</span>
+        </label>
+        <label>مدل مورد استفاده در افزونه
+          <select id="setting-model">
+            <option value="">پیشفرض سرور</option>
+          </select>
+          <span class="hint">پس از ذخیره، جلسه جاری هم به مدل انتخابشده تغییر میکند.</span>
+        </label>
+        <label>اعتبار نتیجه اسکن (ساعت)
+          <input id="setting-scan-ttl" type="number" min="0" max="720" value="24">
+          <span class="hint">پوشههایی که در این بازه اسکن شدهاند با «بررسی پروژهها» رد میشوند؛ «اسکن کامل» پروژه‌های انتخاب‌شده را دوباره بررسی می‌کند. صفر یعنی بدون کش.</span>
+        </label>
+        <label class="checkbox-line">
+          <input id="setting-include-tasks" type="checkbox" checked>
+          <span>ارسال فهرست مسائل باز به عنوان زمینه همراه هر پرسش</span>
+        </label>
+        <div class="modal-actions">
+          <button id="test-connection-btn" class="ghost-btn" type="button">آزمایش اتصال</button>
+          <span class="spacer"></span>
+          <button class="ghost-btn" type="button" data-close="settings-modal">لغو</button>
+          <button class="primary-btn" type="submit">ذخیره</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- راهنما -->
+  <div id="help-modal" class="modal" hidden>
+    <div class="modal-backdrop" data-close="help-modal"></div>
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="help-title">
+      <div class="modal-head">
+        <h2 id="help-title">راهنما و عیب یابی</h2>
+        <button class="icon-btn" type="button" data-close="help-modal" aria-label="بستن">✕</button>
+      </div>
+      <div class="help-body">
+        <ol>
+          <li>در تنظیمات، آدرس سرور OpenCode و مسیر پوشهٔ پروژه‌ها را وارد کنید. اگر سرور احراز هویت دارد، رمز آن را هم وارد کنید.</li>
+          <li>با کشیدن آواتار 🤖 میتوانید محل آنرا جابهجا کنید؛ با کلیک روی آن پنل چت باز میشود. با دکمه «＋ تسک جدید» در پنل، توضیح بدهید تا OpenCode پروژه و اولویت را تشخیص دهد و تسک بسازد.</li>
+          <li>دکمه «🧹 ادغام و اتصال» موارد مشابه را یکی و موارد بدون پروژه را متصل میکند؛ «📥 کارتابل ورودی» اسناد 00-inbox را تشخیص و به پروژهها منتقل میکند (جابهجایی فقط با mv و در همین جلسه). «بررسی پروژهها» کش TTL دارد و «اسکن کامل» پروژه‌های انتخاب‌شده را از نو بررسی می‌کند.</li>
+          <li>مدل مورد استفاده در تنظیمات قابل تغییر است؛ «پیشفرض سرور» یعنی مدل پیشفرض OpenCode.</li>
+          <li>برای سرور راه دور، باید مجوز دسترسی به آن آدرس را به افزونه بدهید؛ پیشفرض فقط <code>localhost</code> و <code>127.0.0.1</code> مجاز است.</li>
+        </ol>
+        <p class="muted small">دکمه «بررسی پروژهها» از agent فقطخواندنی <code>explore</code> استفاده میکند: پوشهها را بررسی میکند، هیچ فایلی را تغییر نمیدهد و ۳ تا ۵ مورد فوری را به فهرست اضافه میکند. مواردی که خودتان اضافه کردهاید حذف نمیشوند؛ فقط موارد خودکار قبلی جایگزین میگردند.</p>
+        <p class="muted small">همزمان برای هر پروژه یک مهارت <code>project-&lt;slug&gt;</code> مینویسد. مهارتها بصورت <code>autoinvoke: false</code>اند؛ برای استفاده در پرسش، <code>@project-&lt;slug&gt;</code> را بنویسید. مهارتهای دستی که نشانگر «تولیدشده توسط افزونه» را ندارند، بازنویسی نمیشوند.</p>
+        <p class="muted small">اگر نشانگر اتصال قرمز ماند، مطمئن شوید <code>opencode api get /api/info</code> پاسخ میدهد. در صورت خطای CORS، شناسه افزونه را با <code>opencode service set cors chrome-extension://&lt;id&gt;</code> به سرویس بدهید.</p>
+      </div>
+      <div class="modal-actions">
+        <span class="spacer"></span>
+        <button class="primary-btn" type="button" data-close="help-modal">متوجه شدم</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- دستیار بصورت آواتار قابل جابهجایی -->
+  <button id="chat-avatar" class="chat-avatar" type="button" title="پرسش از OpenCode — جابهجا کردن با کشیدن" aria-label="باز کردن چت OpenCode">🤖</button>
+
+  <section id="chat-panel" class="chat-panel" aria-labelledby="chat-heading" hidden>
+    <div class="chat-panel-head">
+      <div>
+        <h2 id="chat-heading">پرسش از OpenCode</h2>
+        <p id="session-label" class="muted small">جلسهای آغاز نشده است</p>
+      </div>
+      <button id="close-chat-panel" class="icon-btn" type="button" aria-label="بستن">✕</button>
+    </div>
+    <div class="chat-head-actions">
+      <button id="add-task-mode-btn" class="ghost-btn small-btn" type="button" title="در این حالت، متن شما بهعنوان توضیح تسک جدید ارسال میشود و OpenCode پروژه و اولویت را تشخیص میدهد">＋ تسک جدید</button>
+      <button id="new-session-btn" class="ghost-btn small-btn" type="button" title="شروع جلسه جدید">جلسه جدید</button>
+      <button id="clear-chat-btn" class="ghost-btn small-btn" type="button" title="پاک کردن پیامها">پاک کردن</button>
+    </div>
+
+    <div id="chat-messages" class="chat-messages" role="log" aria-live="polite"></div>
+
+    <div class="suggestions" id="suggestions">
+      <button class="chip" type="button" data-question="مسائل باز امروز را خلاصه کن و بگو کدامها فوریترند.">خلاصه مسائل امروز</button>
+      <button class="chip" type="button" data-question="برای انجام مهمترین کار امروز یک برنامه گام به گام پیشنهاد بده.">پیشنهاد برنامه</button>
+      <button class="chip" type="button" data-question="چه نکات دیگری را باید امروز تحت نظر داشته باشم؟">نکات تکمیلی</button>
+    </div>
+
+    <form id="chat-form" class="chat-form">
+      <textarea id="chat-input" rows="2" maxlength="8000" placeholder="سوال خود را بنویسید… (Enter ارسال، Shift+Enter خط جدید)"></textarea>
+      <div class="chat-controls">
+        <span id="chat-status" class="muted small">آماده</span>
+        <div class="chat-buttons">
+          <button id="stop-btn" class="danger-btn" type="button" hidden>توقف</button>
+          <button id="send-btn" class="primary-btn" type="submit">ارسال</button>
+        </div>
+      </div>
+    </form>
+  </section>
+
+  <div id="toast" class="toast" hidden></div>
+
+  <script src="js/storage.js"></script>
+  <script src="js/opencode.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
