@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>تقویم شمسی</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="calendar.css">
+</head>
+<body class="cal-body">
+  <div class="cal-card">
+    <header class="cal-head">
+      <div class="cal-title-wrap">
+        <h1 id="cal-title">—</h1>
+        <p id="cal-subtitle" class="muted small"></p>
+      </div>
+      <div class="cal-controls">
+        <button id="cal-today" class="ghost-btn small-btn" type="button">امروز</button>
+        <button id="cal-prev" class="icon-btn" type="button" aria-label="ماه قبل" title="ماه قبل">‹</button>
+        <button id="cal-next" class="icon-btn" type="button" aria-label="ماه بعد" title="ماه بعد">›</button>
+        <button id="cal-max" class="icon-btn" type="button" aria-label="تمامصفحه" title="تمامصفحه" aria-pressed="false">⤢</button>
+        <button id="cal-close" class="icon-btn" type="button" aria-label="بستن" title="بستن">✕</button>
+      </div>
+    </header>
+    <div class="cal-weekdays" id="cal-weekdays"></div>
+    <div class="cal-grid" id="cal-grid"></div>
+    <p class="muted small cal-legend">موربُردها: سررسید تسکهای شما — با کلیک روی روز، جزئیات نمایش داده میشود.</p>
+    <div id="cal-day-details" class="cal-day-details" hidden></div>
+  </div>
+
+  <script src="js/storage.js"></script>
+  <script src="js/jalali.js"></script>
+  <script src="js/calendar.js"></script>
+</body>
+</html>

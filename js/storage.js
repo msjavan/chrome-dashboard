@@ -39,6 +39,13 @@ const DEFAULT_SETTINGS = Object.freeze({
   skillsDirectory: "",
   model: "",
   scanTtlHours: 24,
+  shortcuts: [
+    { emoji: "🐙", title: "GitHub", url: "https://github.com/" },
+    { emoji: "🗂", title: "مخزن chrome-dashboard", url: "https://github.com/msjavan/chrome-dashboard" },
+    { emoji: "✉️", title: "Gmail", url: "https://mail.google.com/" },
+    { emoji: "📅", title: "تقویم شمسی", url: "internal:calendar.html" },
+    { emoji: "💬", title: "ChatGPT", url: "https://chatgpt.com/" },
+  ],
   includeTasks: true,
   avatarPos: null,
 });

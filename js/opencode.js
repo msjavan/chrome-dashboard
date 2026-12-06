@@ -266,6 +266,7 @@ const OpenCode = (() => {
     } = options;
     const deadline = Date.now() + timeout;
     let lastText = "";
+    let partialText = "";
 
     while (Date.now() < deadline) {
       if (signal && signal.aborted) {
@@ -278,14 +279,27 @@ const OpenCode = (() => {
       );
       const list = Array.isArray(messages) ? messages : [];
 
-      const candidates = list.filter(
+      const streamCandidates = list.filter(
         (message) =>
           message &&
           message.type === "assistant" &&
           !excludeIds.includes(message.id) &&
-          (message.time?.created || 0) >= since - 1000 &&
-          (message.error || (message.time?.completed && message.time.completed <= Date.now()) ||
-            message.finish)
+          (message.time?.created || 0) >= since - 1000
+      );
+      for (const streaming of streamCandidates) {
+        const streamingText = textOf(streaming);
+        if (streamingText) {
+          partialText = streamingText;
+          break;
+        }
+        if (streaming.error) break;
+      }
+
+      const candidates = streamCandidates.filter(
+        (message) =>
+          message.error ||
+          (message.time?.completed && message.time.completed <= Date.now()) ||
+          message.finish
       );
 
       for (const candidate of candidates) {
@@ -307,7 +321,7 @@ const OpenCode = (() => {
       }
 
       const elapsed = Math.round((timeout - (deadline - Date.now())) / 1000);
-      onProgress(elapsed);
+      onProgress(elapsed, partialText);
       await sleep(interval, signal);
     }
 
@@ -318,7 +332,15 @@ const OpenCode = (() => {
     );
   }
 
-  async function interrupt(settings, sessionID) {
+  function listPermissions(settings, sessionID) {
+    return request(
+      settings,
+      `/api/session/${encodeURIComponent(sessionID)}/permission`,
+      { timeout: 8000 }
+    );
+  }
+
+  function interrupt(settings, sessionID) {
     return request(
       settings,
       `/api/session/${encodeURIComponent(sessionID)}/interrupt`,
@@ -342,5 +364,6 @@ const OpenCode = (() => {
     defaultModel,
     switchModel,
     listDirectory,
+    listPermissions,
   };
 })();

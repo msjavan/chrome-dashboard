@@ -31,12 +31,18 @@
   let modelLimited = false;
   const modelLimitStorageKey = "modelLimitWarning";
   let priorityFilter = "all";
+  let statusFilter = "all";
   let projectSeenAt = {};
   let scanTimes = {};
   let busy = false;
   let comparingDuplicates = false;
   let scanning = false;
   let addTaskMode = false;
+  let chatMaximized = false;
+  let calendarMaximized = false;
+  let homeCalStart = null;
+  let healthState = {};
+  let scanHistory = [];
   let controller = null;
   let operationController = null;
   let operationButtonId = null;
@@ -207,6 +213,11 @@
   function positionChatPanel() {
     const panel = $("#chat-panel");
     if (panel.hidden) return;
+    if (chatMaximized) {
+      panel.style.left = "12px";
+      panel.style.top = "12px";
+      return;
+    }
     const avatar = $("#chat-avatar").getBoundingClientRect();
     const width = panel.offsetWidth || 400;
     const height = panel.offsetHeight || 560;
@@ -223,13 +234,35 @@
     panel.style.top = `${Math.round(top)}px`;
   }
 
+  function applyChatPanelState() {
+    const panel = $("#chat-panel");
+    panel.classList.toggle("maximized", chatMaximized);
+    const avatar = $("#chat-avatar");
+    if (avatar) avatar.style.display = chatMaximized ? "none" : "";
+    const maximizeButton = $("#maximize-chat-panel");
+    if (maximizeButton) {
+      maximizeButton.setAttribute("aria-pressed", String(chatMaximized));
+      maximizeButton.title = chatMaximized ? "بازگرداندن اندازه معمول" : "تمامصفحه";
+    }
+    positionChatPanel();
+  }
+
+  function setChatMaximized(value) {
+    chatMaximized = Boolean(value);
+    applyChatPanelState();
+    Store.set("chatPanelMaximized", chatMaximized);
+  }
+
   function toggleChatPanel(forceOpen) {
     const panel = $("#chat-panel");
     const open = typeof forceOpen === "boolean" ? forceOpen : panel.hidden;
     panel.hidden = !open;
     if (open) {
-      positionChatPanel();
+      applyChatPanelState();
       $("#chat-input").focus();
+    } else {
+      const avatar = $("#chat-avatar");
+      if (avatar) avatar.style.display = "";
     }
   }
 
@@ -241,6 +274,7 @@
     let originY = 0;
     let dragging = false;
     let moved = false;
+    let suppressNextAvatarClick = false;
 
     avatar.addEventListener("pointerdown", (event) => {
       if (event.button !== 0) return;
@@ -279,6 +313,8 @@
       try {
         avatar.releasePointerCapture(event.pointerId);
       } catch (_) {}
+      // بعد از درگ هم مرورگر کلیک صادر میکند؛ نباید پنل باز شود
+      suppressNextAvatarClick = true;
       if (!moved) {
         toggleChatPanel();
         return;
@@ -289,7 +325,17 @@
       positionChatPanel();
     });
 
+    avatar.addEventListener("click", () => {
+      // کلیک معمولی/کیبورد؛ بعد از pointerup نادیده گرفته میشود تا دوبار toggles نشود
+      if (suppressNextAvatarClick) {
+        suppressNextAvatarClick = false;
+        return;
+      }
+      toggleChatPanel();
+    });
+
     $("#close-chat-panel").addEventListener("click", () => toggleChatPanel(false));
+    $("#maximize-chat-panel")?.addEventListener("click", () => setChatMaximized(!chatMaximized));
     window.addEventListener("resize", positionChatPanel);
   }
 
@@ -317,7 +363,7 @@
     pill.classList.remove("online", "offline", "checking");
     pill.classList.add(state);
     const labels = {
-      online: "متصل به OpenCode",
+      online: "نقطه اتصال امن برقرار است",
       offline: "سرور در دسترس نیست",
       checking: "در حال بررسی اتصال…",
     };
@@ -433,12 +479,147 @@
   }
 
   function showView(view, focusHeading = false) {
-    const dashboard = view === "dashboard";
-    $("#dashboard-view").hidden = !dashboard;
-    $("#tasks-view").hidden = dashboard;
-    $("#show-dashboard").setAttribute("aria-pressed", String(dashboard));
-    $("#show-task-list").setAttribute("aria-pressed", String(!dashboard));
-    if (focusHeading) $(dashboard ? "#dashboard-heading" : "#tasks-heading").focus();
+    const views = { home: "#home-view", dashboard: "#dashboard-view", tasks: "#tasks-view" };
+    Object.entries(views).forEach(([name, selector]) => {
+      const element = $(selector);
+      if (element) element.hidden = name !== view;
+    });
+    $("#show-home")?.setAttribute("aria-pressed", String(view === "home"));
+    $("#show-dashboard").setAttribute("aria-pressed", String(view === "dashboard"));
+    $("#show-task-list").setAttribute("aria-pressed", String(view === "tasks"));
+    if (view === "home") renderHome();
+    if (view === "dashboard") renderDashboard();
+    if (focusHeading) {
+      const heading = view === "dashboard" ? "#dashboard-heading" : view === "tasks" ? "#tasks-heading" : "#home-greeting";
+      if (heading) $(heading).focus();
+    }
+  }
+
+  function applyCalendarMaximized() {
+    document.querySelector(".calendar-modal-box")?.classList.toggle("maximized", calendarMaximized);
+    const button = $("#calendar-max");
+    if (button) button.setAttribute("aria-pressed", String(calendarMaximized));
+  }
+
+  function applyDayPart() {
+    const hour = new Date().getHours();
+    const part = hour < 5 ? "night" : hour < 12 ? "morning" : hour < 17 ? "afternoon" : hour < 21 ? "evening" : "night";
+    document.body.dataset.daypart = part;
+  }
+
+  const FOCUS_LINES = [
+    "یک کار کوچک را کامل تمام کن؛ حس پیشرفت، بقیه روز را میسازد.",
+    "سختترین کار را اول انجام بده؛ بقیه روز سبک میشود.",
+    "قبل از باز کردن هر تب جدید از خودت بپرس: این به تمرکز کمک میکند؟",
+    "ده دقیقه شروع کردن، بهتر از یک ساعت برنامهریزی است.",
+    "یک مورد را ببند تا برای مورد بعدی جا باز شود.",
+    "اگر همه چیز فوری است، چیزی فوری نیست — یکی را انتخاب کن.",
+    "انجامشدهها را هم ببین؛ مسیر پیشرفتت را نشان میدهند.",
+    "بین دو کار، شروع کوچک بهتر از بحث طولانی است.",
+    "جلسههای اضافه را کم کن؛ وقت انجامها را زیاد.",
+    "بهترین زمان برای شروع، همین الان است.",
+    "یک پیام معطل مانده را جواب بده؛ بار ذهنی کم میشود.",
+    "لیست را مرور کن؛ آنچه دیگر مهم نیست را حذف کن.",
+    "امروز روی یک پروژه عمیق شو، نه چند پروژه سطحی.",
+    "پایان روز را با سه یادداشت برای فردا جمع کن.",
+  ];
+
+  function renderHome() {
+    applyDayPart();
+    const now = new Date();
+    const hour = now.getHours();
+    const greeting =
+      hour < 5 ? "شب بخیر" : hour < 12 ? "صبح بخیر" : hour < 17 ? "ظهر بخیر" : "شب بخیر";
+    $("#home-greeting").textContent = `${greeting}!`;
+    $("#home-datetime").textContent = new Intl.DateTimeFormat("fa-IR", {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    }).format(now);
+    const open = tasks.filter((task) => !task.done).length;
+    const urgent = tasks.filter((task) => !task.done && task.priority === "urgent").length;
+    const parts = [`${fa(open)} مورد باز`];
+    if (urgent) parts.push(`${fa(urgent)} مورد فوری`);
+    $("#home-counts").textContent = parts.join(" · ");
+    const dayOfYear = Math.floor((now - new Date(now.getFullYear(), 0, 0)) / 86400000);
+    $("#home-focus").textContent = `تمرکز امروز: ${FOCUS_LINES[dayOfYear % FOCUS_LINES.length]}`;
+    renderHomeCalendar();
+  }
+
+  function renderHomeCalendar() {
+    const container = $("#home-calendar");
+    if (!container) return;
+    if (!homeCalStart) homeCalStart = Jalali.monthStartOf(new Date());
+    const start = homeCalStart;
+    const info = Jalali.toJalali(start);
+    $("#hcal-title").textContent = `${Jalali.monthName(start)} ${Jalali.fa(info.jy)}`;
+
+    const weekdaysRow = $("#hcal-weekdays");
+    weekdaysRow.replaceChildren();
+    Jalali.weekdays.forEach((name) => {
+      const cell = document.createElement("span");
+      cell.textContent = name
+        .replace("شنبه", "ش").replace("یکشنبه", "ی").replace("دوشنبه", "د")
+        .replace("سه‌شنبه", "س").replace("چهارشنبه", "چ").replace("پنجشنبه", "پ").replace("جمعه", "ج");
+      weekdaysRow.append(cell);
+    });
+
+    const grid = $("#hcal-grid");
+    grid.replaceChildren();
+    const length = Jalali.monthLength(start);
+    const blanks = (start.getDay() + 1) % 7;
+    for (let i = 0; i < blanks; i += 1) {
+      grid.append(Object.assign(document.createElement("span"), { className: "hcal-day hcal-blank" }));
+    }
+
+    const dueCounts = new Map();
+    tasks.forEach((task) => {
+      if (!task.due || task.done) return;
+      dueCounts.set(task.due, (dueCounts.get(task.due) || 0) + 1);
+    });
+
+    const todayIso = Jalali.dateKey(new Date());
+    for (let day = 1; day <= length; day += 1) {
+      const date = Jalali.addDays(start, day - 1);
+      const iso = Jalali.dateKey(date);
+      const dayButton = document.createElement("button");
+      dayButton.type = "button";
+      dayButton.className = "hcal-day" + (iso === todayIso ? " today" : "");
+      dayButton.textContent = Jalali.fa(day);
+      const count = dueCounts.get(iso) || 0;
+      if (count) {
+        dayButton.classList.add("has-due");
+        dayButton.title = `${Jalali.fa(count)} تسک با سررسید این روز`;
+        const dot = document.createElement("span");
+        dot.className = "dot";
+        dayButton.append(dot);
+      }
+      dayButton.addEventListener("click", () => {
+        const frame = $("#calendar-frame");
+        if (frame) frame.src = "calendar.html";
+        openModal("calendar-modal");
+        applyCalendarMaximized();
+      });
+      grid.append(dayButton);
+    }
+  }
+
+  function shiftHomeMonth(direction) {
+    if (!homeCalStart) return;
+    const anchor = Jalali.addDays(homeCalStart, 15);
+    const info = Jalali.toJalali(anchor);
+    let jy = info.jy;
+    let jm = info.jm + direction;
+    if (jm > 12) { jm = 1; jy += 1; }
+    if (jm < 1) { jm = 12; jy -= 1; }
+    const nextStart = Jalali.findMonthStart(jy, jm);
+    if (nextStart) {
+      homeCalStart = nextStart;
+      renderHomeCalendar();
+    }
   }
 
   function renderDashboard() {
@@ -457,7 +638,7 @@
     $("#dashboard-focus-empty").hidden = open.length > 0;
     for (const task of open.slice(0, 5)) {
       const priority = PRIORITY_LABEL[task.priority] ? task.priority : "medium";
-      const meta = [task.project, task.due ? `سررسید ${formatDue(task.due)}` : ""].filter(Boolean).join(" · ");
+      const meta = [task.project ? bdiWrap(task.project) : "", task.due ? `سررسید ${formatDue(task.due)}` : ""].filter(Boolean).join(" · ");
       focus.append(makeDashboardRow(task.title, PRIORITY_LABEL[priority], priority, () => {
         showView("tasks");
         openTaskForm(task);
@@ -519,8 +700,12 @@
     const related = lastScan.relatedCount ? `، ${fa(lastScan.relatedCount)} پیشنهاد مرتبط ادغام‌شده` : "";
     head.textContent = `${fa(lastScan.folders.length)} پوشه — ${when} — ${fa(lastScan.taskCount)} مورد جدید، ${fa(lastScan.duplicateCount)} تکراری، ${fa(lastScan.skills.written)} مهارت${related}`;
     body.append(head);
+    appendScanRows(body, lastScan.rows);
+    container.hidden = false;
+  }
 
-    lastScan.rows.forEach((row) => {
+  function appendScanRows(body, rows) {
+    rows.forEach((row) => {
       const item = document.createElement("div");
       item.className = "scan-report-row";
       const title = document.createElement("p");
@@ -566,7 +751,89 @@
       item.append(list);
       body.append(item);
     });
-    container.hidden = false;
+  }
+
+  const HISTORY_TTL = 48 * 3600 * 1000; // نگهداری رکوردهای اسکن: ۴۸ ساعت
+
+  function pruneScanHistory() {
+    scanHistory = (scanHistory || []).filter(
+      (record) => record && Date.now() - (record.at || 0) < HISTORY_TTL
+    );
+    if (scanHistory.length > 50) scanHistory = scanHistory.slice(0, 50);
+  }
+
+  function formatHistoryWhen(at) {
+    return new Intl.DateTimeFormat("fa-IR", {
+      dateStyle: "short",
+      timeStyle: "short",
+    }).format(new Date(at));
+  }
+
+  function pushScanHistory(record) {
+    scanHistory = scanHistory || [];
+    scanHistory.unshift(record);
+    pruneScanHistory();
+    Store.set("scanHistory", scanHistory);
+    renderScanHistory();
+  }
+
+  function buildInboxRecordBody(record) {
+    const wrap = document.createElement("div");
+    (record.moves || []).forEach((move) => {
+      const line = document.createElement("p");
+      line.className = "scan-report-items";
+      const statusText =
+        move.status === "moved" ? "جابهجا شد" : move.status === "failed" ? "ناموفق" : "پروژه نامشخص";
+      line.textContent = `${move.file} → ${move.project || "نامشخص"} (${statusText})`;
+      wrap.append(line);
+    });
+    (record.newTasks || []).forEach((title) => {
+      const line = document.createElement("p");
+      line.className = "scan-report-items";
+      line.textContent = `تسک جدید: ${title}`;
+      wrap.append(line);
+    });
+    (record.remaining || []).forEach((file) => {
+      const line = document.createElement("p");
+      line.className = "scan-report-items";
+      line.textContent = `برجامانده: ${file}`;
+      wrap.append(line);
+    });
+    return wrap;
+  }
+
+  function renderScanHistory() {
+    const container = $("#scan-history");
+    if (!container) return;
+    pruneScanHistory();
+    container.replaceChildren();
+    const records = scanHistory.filter((record) => {
+      const isCurrentScan = lastScan && record.at === lastScan.at && record.kind === "scan";
+      const isCurrentInbox = lastInbox && record.at === lastInbox.at && record.kind === "inbox";
+      return !isCurrentScan && !isCurrentInbox;
+    });
+    container.hidden = records.length === 0;
+    if (!records.length) return;
+    const head = document.createElement("p");
+    head.className = "scan-report-title";
+    head.textContent = "اسکنهای پیشین (۴۸ ساعت اخیر)";
+    container.append(head);
+    records.forEach((record) => {
+      const details = document.createElement("details");
+      details.className = "scan-report";
+      const summary = document.createElement("summary");
+      summary.textContent = record.title;
+      details.append(summary);
+      const body = document.createElement("div");
+      body.className = "scan-report-body";
+      if (record.kind === "scan") {
+        appendScanRows(body, record.rows || []);
+      } else {
+        body.append(buildInboxRecordBody(record));
+      }
+      details.append(body);
+      container.append(details);
+    });
   }
 
   function makeTaskElement(task, noteOpen) {
@@ -624,7 +891,7 @@
     if (task.project) {
       const project = document.createElement("span");
       project.className = "tag";
-      project.textContent = `📁 ${task.project}`;
+      project.textContent = `📁 ${bdiWrap(task.project)}`;
       meta.append(project);
     }
     if (task.due) {
@@ -675,6 +942,19 @@
       toast(`«${task.title}» حذف شد.`);
     });
 
+    if (task.done) {
+      const restore = document.createElement("button");
+      restore.type = "button";
+      restore.textContent = "↩";
+      restore.title = "بازگرداندن به موارد باز";
+      restore.addEventListener("click", async () => {
+        task.done = false;
+        await saveTasks();
+        toast(`«${task.title}» به موارد باز برگشت.`);
+      });
+      actions.append(restore);
+    }
+
     actions.append(ask, edit, remove);
     li.append(check, body, actions);
     return li;
@@ -682,6 +962,7 @@
 
   function renderTasks() {
     renderProjects();
+    renderStatusFilters();
     renderPriorityFilters();
     const list = $("#task-list");
     const expandedNotes = new Set(
@@ -691,11 +972,15 @@
     const visible = filteredTasks();
     visible.forEach((task) => list.append(makeTaskElement(task, expandedNotes.has(task.id))));
     const filters = [];
-    if (projectFilter) filters.push(`پروژه‌ها: ${[...projectFilter].join("، ")}`);
+    if (projectFilter) filters.push(`پروژه‌ها: ${[...projectFilter].map(bdiWrap).join("، ")}`);
+    if (statusFilter !== "all") {
+      filters.push(`وضعیت: ${statusFilter === "open" ? "باز" : "انجام‌شده"}`);
+    }
     if (priorityFilter !== "all") filters.push(`اولویت: ${PRIORITY_LABEL[priorityFilter]}`);
     filters.push(`${fa(visible.length)} مورد از ${fa(tasks.length)}`);
     $("#active-filter-summary").textContent = filters.join(" · ");
-    $("#clear-task-filters").hidden = !projectFilter && priorityFilter === "all";
+    $("#clear-task-filters").hidden =
+      !projectFilter && priorityFilter === "all" && statusFilter === "all";
     const empty = $("#task-empty");
     empty.hidden = visible.length > 0;
     empty.textContent =
@@ -798,6 +1083,31 @@
     updateProjectControls();
   }
 
+  function renderStatusFilters() {
+    const row = $("#status-filters");
+    if (!row) return;
+    const doneCount = tasks.filter((task) => task.done).length;
+    const openCount = tasks.length - doneCount;
+    const options = [
+      { value: "all", label: "همه وضعیتها" },
+      { value: "open", label: `باز ${openCount ? `(${fa(openCount)})` : ""}` },
+      { value: "done", label: `انجام‌شده ${doneCount ? `(${fa(doneCount)})` : ""}` },
+    ];
+    row.replaceChildren();
+    options.forEach((option) => {
+      row.append(
+        makeFilterChip({
+          label: option.label,
+          active: statusFilter === option.value,
+          onClick: () => {
+            statusFilter = option.value;
+            renderTasks();
+          },
+        })
+      );
+    });
+  }
+
   function renderPriorityFilters() {
     const row = $("#priority-filters");
     row.replaceChildren();
@@ -828,6 +1138,8 @@
     return sortedTasks().filter((task) => {
       if (projectFilter && !projectFilter.has(task.project)) return false;
       if (priorityFilter !== "all" && task.priority !== priorityFilter) return false;
+      if (statusFilter === "open" && task.done) return false;
+      if (statusFilter === "done" && !task.done) return false;
       return true;
     });
   }
@@ -835,6 +1147,111 @@
   async function saveTasks() {
     await Store.set("tasks", tasks);
     renderTasks();
+    if (!$("#home-view")?.hidden) renderHome();
+  }
+
+  function setDueField(iso) {
+    const field = $("#task-due");
+    field.dataset.iso = iso || "";
+    if (iso) {
+      const [year, month, day] = iso.split("-").map(Number);
+      const date = new Date(year, month - 1, day);
+      field.value = `${Jalali.monthName(date)} ${Jalali.fa(Jalali.toJalali(date).jd)} ${Jalali.fa(Jalali.toJalali(date).jy)}`;
+    } else {
+      field.value = "";
+    }
+  }
+
+  function duePickerDate() {
+    const iso = $("#task-due").dataset.iso;
+    if (iso) {
+      const [year, month, day] = iso.split("-").map(Number);
+      return new Date(year, month - 1, day);
+    }
+    return new Date();
+  }
+
+  function renderDuePicker() {
+    const picker = $("#due-picker");
+    picker.replaceChildren();
+    const selectedIso = $("#task-due").dataset.iso || "";
+    const viewDate = duePickerDate();
+    const start = Jalali.monthStartOf(viewDate);
+    const info = Jalali.toJalali(start);
+    const length = Jalali.monthLength(start);
+
+    const head = document.createElement("div");
+    head.className = "due-picker-head";
+    const prev = document.createElement("button");
+    prev.type = "button";
+    prev.textContent = "‹";
+    prev.title = "ماه قبل";
+    prev.addEventListener("click", () => {
+      const anchor = Jalali.addDays(start, 14);
+      const info = Jalali.toJalali(anchor);
+      let jy = info.jy;
+      let jm = info.jm - 1;
+      if (jm < 1) { jm = 12; jy -= 1; }
+      const next = Jalali.findMonthStart(jy, jm);
+      if (next) { $("#task-due").dataset.pickerStart = Jalali.dateKey(next); renderDuePicker(); }
+    });
+    const title = document.createElement("span");
+    title.className = "due-picker-title";
+    title.textContent = `${Jalali.monthName(start)} ${Jalali.fa(info.jy)}`;
+    const next = document.createElement("button");
+    next.type = "button";
+    next.textContent = "›";
+    next.title = "ماه بعد";
+    next.addEventListener("click", () => {
+      const anchor = Jalali.addDays(start, 14);
+      const info = Jalali.toJalali(anchor);
+      let jy = info.jy;
+      let jm = info.jm + 1;
+      if (jm > 12) { jm = 1; jy += 1; }
+      const target = Jalali.findMonthStart(jy, jm);
+      if (target) { $("#task-due").dataset.pickerStart = Jalali.dateKey(target); renderDuePicker(); }
+    });
+    head.append(prev, title, next);
+    picker.append(head);
+
+    const weekdaysRow = document.createElement("div");
+    weekdaysRow.className = "due-picker-weekdays";
+    Jalali.weekdays.forEach((name) => {
+      const cell = document.createElement("span");
+      cell.textContent = name.slice(0, 3) === "سه‌" ? "سه" : name.slice(0, 2) === "پن" ? "پن" : name.slice(0, 3);
+      cell.textContent = name.replace("شنبه", "ش").replace("یکشنبه", "ی").replace("دوشنبه", "د").replace("سه‌شنبه", "س").replace("چهارشنبه", "چ").replace("پنجشنبه", "پ").replace("جمعه", "ج");
+      weekdaysRow.append(cell);
+    });
+    picker.append(weekdaysRow);
+
+    const grid = document.createElement("div");
+    grid.className = "due-picker-grid";
+    const blanks = (start.getDay() + 1) % 7;
+    for (let i = 0; i < blanks; i += 1) {
+      grid.append(Object.assign(document.createElement("span"), { className: "dp-day dp-blank" }));
+    }
+    const todayIso = Jalali.dateKey(new Date());
+    for (let day = 1; day <= length; day += 1) {
+      const date = Jalali.addDays(start, day - 1);
+      const iso = Jalali.dateKey(date);
+      const dayButton = document.createElement("button");
+      dayButton.type = "button";
+      dayButton.className = "dp-day" + (iso === selectedIso ? " selected" : "") + (iso === todayIso ? " today" : "");
+      dayButton.textContent = Jalali.fa(day);
+      dayButton.addEventListener("click", () => {
+        setDueField(iso);
+        $("#due-picker").hidden = true;
+      });
+      grid.append(dayButton);
+    }
+    picker.append(grid);
+  }
+
+  function toggleDuePicker(force) {
+    const picker = $("#due-picker");
+    const show = typeof force === "boolean" ? force : picker.hidden;
+    if (show) renderDuePicker();
+    picker.hidden = !show;
   }
 
   function openTaskForm(task = null) {
@@ -844,7 +1261,8 @@
     $("#task-note").value = task ? task.note || "" : "";
     $("#task-priority").value = task ? task.priority || "medium" : "medium";
     refreshProjectOptions(task ? task.project || "" : "");
-    $("#task-due").value = task ? task.due || "" : "";
+    setDueField(task ? task.due || "" : "");
+    $("#due-picker").hidden = true;
     $("#save-task-btn").textContent = task ? "بهروزرسانی" : "ذخیره";
     form.hidden = false;
     form.scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -872,7 +1290,8 @@
     editingTaskId = null;
     $("#task-title").value = "";
     $("#task-note").value = "";
-    $("#task-due").value = "";
+    setDueField("");
+    $("#due-picker").hidden = true;
     $("#task-priority").value = "medium";
     refreshProjectOptions("");
   }
@@ -974,7 +1393,10 @@
   }
 
   function buildPrompt(question) {
-    const parts = ["لطفاً به فارسی و تا حد ممکن مختصر پاسخ دهید."];
+    const parts = [
+      "لطفاً به فارسی و تا حد ممکن مختصر پاسخ دهید.",
+      "این یک گفتگوی اطلاعاتی از داخل افزونه است: فقط پاسخ متنی بده و ابزاری اجرا نکن و فایلی را نساز/تغییر نده، مگر اینکه صریحاً از تو خواسته شده باشد.",
+    ];
 
     if (settings.includeTasks) {
       const open = tasks.filter((task) => !task.done && task.source !== "auto");
@@ -1007,6 +1429,11 @@
 
     parts.push(`پرسش کاربر:\n${question}`);
     return parts.join("\n\n");
+  }
+
+  function bdiWrap(value) {
+    // ایزوله کردن نامهای لاتین/مخلوط داخل متن فارسی برای نمایش صحیح RTL
+    return `\u2066${String(value ?? "")}\u2069`;
   }
 
   function normalizeTitle(value) {
@@ -1472,44 +1899,93 @@
     await addChat("user", question);
 
     setBusy(true);
-    controller = new AbortController();
+    const requestController = new AbortController();
+    controller = requestController;
     const since = Date.now();
+    let stoppedByPermission = false;
+    let permissionTimer;
+    let checkingPermission = false;
+    const chatSettings = settings;
+    // اگر مدل برای اجرای ابزار منتظر اجازه بماند، بهجای انتظار تا timeout پیام روشن میدهیم
+    const checkPermissions = async (activeSession) => {
+      if (checkingPermission || requestController.signal.aborted) return;
+      checkingPermission = true;
+      try {
+        const pending = await OpenCode.listPermissions(chatSettings, activeSession);
+        if (!permissionTimer || controller !== requestController || requestController.signal.aborted) return;
+        if (Array.isArray(pending) && pending.length) {
+          stoppedByPermission = true;
+          const titles = pending
+            .map((item) => item?.title || item?.type || "ابزار")
+            .slice(0, 3)
+            .join("، ");
+          logActivity(`OpenCode برای اجرای ابزار منتظر اجازه ماند: ${titles}`);
+          await addChat(
+            "assistant",
+            `مدل برای اجرای ابزار (${titles}) منتظر اجازه شماست.\n\n` +
+              "محلهای تایید:\n" +
+              "۱) اپ دسکتاپ OpenCode یا ترمینال TUI — جلسه «دستیار تب جدید» را باز کنید.\n" +
+              "۲) رابط وب سرور (آدرس همان سرور در تنظیمات) — در همان جلسه.\n\n" +
+              "یا پرسش را بدون فعل اجرایی («انجام بده/بهروز کن») دوباره بفرستید تا فقط پاسخ متنی بدهد."
+          );
+          requestController.abort();
+        }
+      } catch (_) {
+        // نسخه‌های قدیمی‌تر سرور ممکن است این مسیر را نداشته باشند.
+      } finally {
+        checkingPermission = false;
+      }
+    };
     try {
-      sessionID = await runModelRequest("ensureSession", settings, sessionID, {
-        model: modelRef(settings.model),
+      const activeSession = await runModelRequest("ensureSession", chatSettings, sessionID, {
+        model: modelRef(chatSettings.model),
       });
+      requestController.signal.throwIfAborted();
+      sessionID = activeSession;
       await Store.set("sessionID", sessionID);
       updateSessionLabel();
       setConnection("online");
 
       $("#chat-status").textContent = "در حال پردازش…";
-      await runModelRequest("prompt", settings, sessionID, fullPrompt);
+      await runModelRequest("prompt", chatSettings, activeSession, fullPrompt, { signal: requestController.signal });
+      permissionTimer = setInterval(() => checkPermissions(activeSession), 3000);
 
-      const reply = await runModelRequest("waitForReply", settings, sessionID, since, {
-        signal: controller.signal,
+      const reply = await runModelRequest("waitForReply", chatSettings, activeSession, since, {
+        timeout: 300000,
+        signal: requestController.signal,
         excludeIds: [...chatProcessedIds],
-        onProgress: (seconds) => {
-          $("#chat-status").textContent = `دریافت پاسخ… ${fa(seconds)} ثانیه`;
+        onProgress: (seconds, partial) => {
+          $("#chat-status").textContent = partial
+            ? `دریافت پاسخ… ${fa(seconds)} ثانیه · ${fa(partial.length)} نویسه`
+            : `دریافت پاسخ… ${fa(seconds)} ثانیه`;
         },
       });
+      clearInterval(permissionTimer);
+      permissionTimer = undefined;
       if (reply.id) chatProcessedIds.add(reply.id);
       await addChat("assistant", reply.text);
       logActivity("پاسخ OpenCode دریافت شد.");
       $("#chat-status").textContent = "آماده";
     } catch (error) {
-      logActivity(error?.name === "AbortError"
-        ? "درخواست گفتگو متوقف شد."
-        : "دریافت پاسخ گفتگو از OpenCode ناموفق بود.");
-      if (error && error.name === "AbortError") {
-        await addChat("error", "پاسخ توسط کاربر متوقف شد.");
-        $("#chat-status").textContent = "متوقف شد";
+      if (stoppedByPermission) {
+        logActivity("انتظار برای مجوز اجرای ابزار به پایان رسید.");
+        $("#chat-status").textContent = "منتظر مجوز";
       } else {
-        const message = (error && error.message) || "خطای نامشخصی رخ داد.";
-        await addChat("error", message);
-        $("#chat-status").textContent = "خطا";
-        if (/متصل|خطای سرور|زمان اتصال/.test(message)) setConnection("offline");
+        logActivity(error?.name === "AbortError"
+          ? "درخواست گفتگو متوقف شد."
+          : "دریافت پاسخ گفتگو از OpenCode ناموفق بود.");
+        if (error && error.name === "AbortError") {
+          await addChat("error", "پاسخ توسط کاربر متوقف شد.");
+          $("#chat-status").textContent = "متوقف شد";
+        } else {
+          const message = (error && error.message) || "خطای نامشخصی رخ داد.";
+          await addChat("error", message);
+          $("#chat-status").textContent = "خطا";
+          if (!isModelLimitError(error) && /متصل|خطای سرور|زمان اتصال/.test(message)) setConnection("offline");
+        }
       }
     } finally {
+      clearInterval(permissionTimer);
       controller = null;
       setBusy(false);
     }
@@ -1893,6 +2369,15 @@
       };
       await Store.set("lastInboxReport", lastInbox);
       renderInboxReport();
+      pushScanHistory({
+        kind: "inbox",
+        at: lastInbox.at,
+        title: `${formatHistoryWhen(lastInbox.at)} — کارتابل ورودی · ${fa(movedCount)} سند منتقل · ${fa(newTasks.length)} تسک` +
+          (remaining.length ? ` · ${fa(remaining.length)} برجامانده` : ""),
+        moves,
+        newTasks: newTasks.map((task) => task.title),
+        remaining,
+      });
 
       const parts = [`${fa(movedCount)} سند سازماندهی شد`];
       if (newTasks.length) parts.push(`${fa(newTasks.length)} تسک جدید ساخته شد`);
@@ -1988,6 +2473,197 @@
   }
 
   const OPERATION_BUTTONS = ["scan-projects-btn", "rescan-all-btn", "inbox-scan-btn"];
+
+  function normalizeShortcutUrl(value) {
+    let url = String(value || "").trim();
+    if (!url) return "";
+    if (/^internal:/i.test(url)) return /^internal:calendar\.html$/i.test(url) ? "internal:calendar.html" : "";
+    if (!/^https?:\/\//i.test(url)) url = "https://" + url;
+    try {
+      const parsed = new URL(url);
+      return !parsed.username && !parsed.password ? parsed.href : "";
+    } catch (_) {
+      return "";
+    }
+  }
+
+  function openShortcutUrl(url, background = false) {
+    const raw = normalizeShortcutUrl(url);
+    if (!raw) return;
+    // مسیرهای داخلی افزونه (مثل تقویم شمسی) در تب جدید باز میشوند
+    if (/^internal:/i.test(raw)) {
+      const target = raw.replace(/^internal:/i, "");
+      try {
+        if (typeof chrome !== "undefined" && chrome.tabs && chrome.tabs.create) {
+          chrome.tabs.create({ url: chrome.runtime.getURL(target), active: !background });
+        } else {
+          window.open(target, "_blank", "noopener");
+        }
+      } catch (_) {
+        window.open(target, "_blank", "noopener");
+      }
+      return;
+    }
+    const target = raw;
+    try {
+      if (typeof chrome !== "undefined" && chrome.tabs && chrome.tabs.create) {
+        chrome.tabs.create({ url: target, active: !background });
+      } else {
+        window.open(target, "_blank", "noopener");
+      }
+    } catch (_) {
+      window.open(target, "_blank", "noopener");
+    }
+  }
+
+  function renderQuickLaunch() {
+    const bar = $("#quick-launch");
+    if (!bar) return;
+    bar.replaceChildren();
+
+    const shortcuts = settings.shortcuts || [];
+    bar.hidden = shortcuts.length === 0;
+    shortcuts.forEach((shortcut) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "ql-item";
+      const statusDot = document.createElement("span");
+      const isInternal = /^internal:/i.test(shortcut.url);
+      if (isInternal) {
+        button.title = `${shortcut.title} — صفحه داخلی افزونه`;
+      } else {
+        const health = healthState[shortcut.url] || { state: "unknown" };
+        const statusText = {
+          up: "در دسترس",
+          down: "در دسترس نیست",
+          pending: "در حال بررسی…",
+          unknown: "وضعیت نامشخص",
+        }[health.state] || "وضعیت نامشخص";
+        statusDot.className = `ql-status ${health.state}`;
+        statusDot.setAttribute("aria-label", statusText);
+        statusDot.title = statusText;
+        button.title = `${shortcut.title} — ${shortcut.url} — ${statusText}`;
+        button.append(statusDot);
+      }
+      const emoji = document.createElement("span");
+      emoji.className = "ql-emoji";
+      emoji.textContent = shortcut.emoji || "🔗";
+      const label = document.createElement("span");
+      label.textContent = shortcut.title;
+      button.append(emoji, label);
+      button.addEventListener("click", () => openShortcutUrl(shortcut.url));
+      button.addEventListener("auxclick", (event) => {
+        if (event.button === 1) openShortcutUrl(shortcut.url, true);
+      });
+      bar.append(button);
+    });
+  }
+
+  const HEALTH_TTL = 120000; // کش وضعیت سلامت: دو دقیقه
+
+  function pingShortcut(url) {
+    return new Promise((resolve) => {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 6000);
+      fetch(url, { mode: "no-cors", cache: "no-store", signal: controller.signal })
+        .then(() => resolve("up"))
+        .catch(() => resolve("down"))
+        .finally(() => clearTimeout(timer));
+    });
+  }
+
+  async function refreshShortcutHealth(force = false) {
+    const external = (settings.shortcuts || []).filter(
+      (shortcut) => shortcut.url && !/^internal:/i.test(shortcut.url)
+    );
+    let changed = false;
+    for (const shortcut of external) {
+      const cached = healthState[shortcut.url];
+      if (
+        !force &&
+        cached &&
+        cached.state !== "pending" &&
+        Date.now() - (cached.at || 0) < HEALTH_TTL
+      ) {
+        continue;
+      }
+      healthState[shortcut.url] = { state: "pending", at: Date.now() };
+      renderQuickLaunch();
+      const state = await pingShortcut(shortcut.url);
+      healthState[shortcut.url] = { state, at: Date.now() };
+      changed = true;
+      renderQuickLaunch();
+    }
+    if (changed) await Store.set("shortcutHealth", healthState);
+  }
+
+  function addShortcutRow(value = {}) {
+    const rows = $("#shortcut-rows");
+    if (!rows) return;
+    const row = document.createElement("div");
+    row.className = "shortcut-row";
+    const emoji = document.createElement("input");
+    emoji.type = "text";
+    emoji.className = "shortcut-emoji";
+    emoji.maxLength = 4;
+    emoji.placeholder = "🔗";
+    emoji.value = value.emoji || "";
+    const title = document.createElement("input");
+    title.type = "text";
+    title.placeholder = "عنوان";
+    title.value = value.title || "";
+    const url = document.createElement("input");
+    url.type = "text";
+    url.dir = "ltr";
+    url.placeholder = "https://…";
+    url.value = value.url || "";
+    const actions = document.createElement("div");
+    actions.className = "row-actions";
+    const up = document.createElement("button");
+    up.type = "button";
+    up.textContent = "▲";
+    up.title = "انتقال به بالا";
+    up.addEventListener("click", () => {
+      if (row.previousElementSibling) rows.insertBefore(row, row.previousElementSibling);
+    });
+    const down = document.createElement("button");
+    down.type = "button";
+    down.textContent = "▼";
+    down.title = "انتقال به پایین";
+    down.addEventListener("click", () => {
+      if (row.nextElementSibling) rows.insertBefore(row.nextElementSibling, row);
+    });
+    const del = document.createElement("button");
+    del.type = "button";
+    del.textContent = "🗑";
+    del.title = "حذف";
+    del.addEventListener("click", () => row.remove());
+    actions.append(up, down, del);
+    row.append(emoji, title, url, actions);
+    rows.append(row);
+  }
+
+  function renderShortcutEditor() {
+    const rows = $("#shortcut-rows");
+    if (!rows) return;
+    rows.replaceChildren();
+    (settings.shortcuts || []).forEach((shortcut) => addShortcutRow(shortcut));
+  }
+
+  function collectShortcuts() {
+    const rows = $("#shortcut-rows");
+    if (!rows) return (settings.shortcuts || []).slice();
+    return [...rows.querySelectorAll(".shortcut-row")]
+      .map((row) => {
+        const inputs = row.querySelectorAll("input");
+        return {
+          emoji: inputs[0].value.trim().slice(0, 4) || "🔗",
+          title: inputs[1].value.trim().slice(0, 40),
+          url: normalizeShortcutUrl(inputs[2].value),
+        };
+      })
+      .filter((item) => item.title && item.url);
+  }
 
   function beginOperation(buttonId, runningLabel) {
     operationButtonId = buttonId;
@@ -2237,6 +2913,14 @@
       };
       await Store.set("lastScanReport", lastScan);
       renderScanReport();
+      pushScanHistory({
+        kind: "scan",
+        at: lastScan.at,
+        title: `${formatHistoryWhen(lastScan.at)} — اسکن ${fa(folders.length)} پروژه · ${fa(taskCount)} مورد جدید · ${fa(skills.written)} مهارت` +
+          (freshCount ? ` · ${fa(freshCount)} کش` : "") +
+          (lastScan.relatedCount ? ` · ${fa(lastScan.relatedCount)} ادغام مرتبط` : ""),
+        rows: reportFolders,
+      });
       const suffix = skills.skipped ? ` (${fa(skills.skipped)} مهارت رد شد)` : "";
       const dupSuffix = lastScan.duplicateCount ? ` — ${fa(lastScan.duplicateCount)} مورد تکراری حذف شد` : "";
       const freshSuffix = freshCount ? ` — ${fa(freshCount)} پوشه تازه بود و رد شد` : "";
@@ -2287,6 +2971,7 @@
     $("#setting-skills-dir").value = settings.skillsDirectory || "";
     $("#setting-scan-ttl").value = settings.scanTtlHours === 0 ? 0 : settings.scanTtlHours || 24;
     $("#setting-include-tasks").checked = settings.includeTasks !== false;
+    renderShortcutEditor();
   }
 
   function readSettingsForm() {
@@ -2298,6 +2983,7 @@
       skillsDirectory: $("#setting-skills-dir").value.trim(),
       model: $("#setting-model").value,
       scanTtlHours: Math.min(720, Math.max(0, Number($("#setting-scan-ttl").value))),
+      shortcuts: collectShortcuts(),
       includeTasks: $("#setting-include-tasks").checked,
     };
   }
@@ -2334,7 +3020,7 @@
     });
   }
 
-  function bindActivityWindow() {
+  async function bindActivityWindow() {
     const panel = $("#scan-report");
     const launcher = $("#open-activity-report");
     const resize = $("#resize-activity-report");
@@ -2346,19 +3032,19 @@
       resize.setAttribute("aria-label", label);
       resize.textContent = maximized ? "↙" : "⤢";
     };
-    const hide = () => {
-      panel.hidden = true;
-      launcher.hidden = false;
-      launcher.setAttribute("aria-expanded", "false");
-      launcher.focus();
-    };
-    launcher.addEventListener("click", () => {
+    const show = () => {
       panel.hidden = false;
       launcher.setAttribute("aria-expanded", "true");
-      launcher.hidden = true;
       $("#activity-heading").focus();
+    };
+    const hide = () => {
+      panel.hidden = true;
+      launcher.setAttribute("aria-expanded", "false");
+    };
+    launcher.addEventListener("click", () => {
+      if (panel.hidden) show();
+      else hide();
     });
-    $("#minimize-activity-report").addEventListener("click", hide);
     resize.addEventListener("click", () => setMaximized(!panel.classList.contains("maximized")));
     $("#close-activity-report").addEventListener("click", () => {
       setMaximized(false);
@@ -2369,6 +3055,28 @@
       event.stopPropagation();
       hide();
     });
+
+    const activityTabs = [
+      ["details", "#activity-tab-details", "#activity-details-pane"],
+      ["log", "#activity-tab-log", "#activity-log-pane"],
+    ];
+    const showActivityTab = (tab) => {
+      activityTabs.forEach(([name, tabSelector, paneSelector]) => {
+        const tabButton = $(tabSelector);
+        const pane = $(paneSelector);
+        if (!tabButton || !pane) return;
+        const active = name === tab;
+        tabButton.setAttribute("aria-selected", String(active));
+        pane.hidden = !active;
+      });
+    };
+    activityTabs.forEach(([name, tabSelector]) => {
+      $(tabSelector)?.addEventListener("click", () => {
+        showActivityTab(name);
+        Store.set("activityTab", name);
+      });
+    });
+    showActivityTab(await Store.get("activityTab", "details"));
   }
 
   async function applyProjectFilter(folders) {
@@ -2384,18 +3092,44 @@
   function bindEvents() {
     $("#show-dashboard").addEventListener("click", () => showView("dashboard", true));
     $("#show-task-list").addEventListener("click", () => showView("tasks", true));
+    $("#show-home")?.addEventListener("click", () => showView("home"));
     $("#dashboard-add-task").addEventListener("click", () => {
       showView("tasks");
       openTaskForm();
     });
     $("#setting-theme").addEventListener("change", (event) => applyTheme(event.target.value));
+    $("#add-shortcut-btn")?.addEventListener("click", () => addShortcutRow());
+    $("#task-due").addEventListener("click", () => toggleDuePicker());
+    $("#due-clear").addEventListener("click", (event) => {
+      event.stopPropagation();
+      setDueField("");
+    });
+    document.addEventListener("click", (event) => {
+      const picker = $("#due-picker");
+      if (picker.hidden) return;
+      if (picker.contains(event.target) || event.target.closest("#task-due") || event.target.closest("#due-clear")) return;
+      picker.hidden = true;
+    });
+    document.addEventListener("keydown", (event) => {
+      if (!event.ctrlKey || event.altKey || event.shiftKey) return;
+      if (!/^[1-9]$/.test(event.key)) return;
+      const target = event.target;
+      if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return;
+      const items = [...document.querySelectorAll("#quick-launch .ql-item")];
+      const item = items[Number(event.key) - 1];
+      if (item) {
+        event.preventDefault();
+        item.click();
+      }
+    });
     bindActivityWindow();
     bindProjectsMenu();
     $("#clear-task-filters").addEventListener("click", () => {
       projectFilter = null;
       priorityFilter = "all";
+      statusFilter = "all";
       renderTasks();
-      $("#priority-filters").querySelector("button")?.focus();
+      $("#status-filters")?.querySelector("button")?.focus();
       logActivity("فیلترهای فهرست موارد پاک شدند.");
     });
     $("#dismiss-merge-result").addEventListener("click", () => {
@@ -2433,7 +3167,7 @@
         title,
         note: $("#task-note").value.trim(),
         priority: $("#task-priority").value,
-        due: $("#task-due").value,
+        due: $("#task-due").dataset.iso || "",
         project: $("#task-project").value,
       };
       if (editingTaskId) {
@@ -2488,6 +3222,57 @@
     });
 
     $("#status-pill").addEventListener("click", checkConnection);
+    $("#today-label").addEventListener("click", () => {
+      const frame = $("#calendar-frame");
+      if (frame) frame.src = "calendar.html"; // تازهسازی تسکها در هر باز شدن
+      openModal("calendar-modal");
+      applyCalendarMaximized();
+    });
+    $("#hcal-prev")?.addEventListener("click", () => shiftHomeMonth(-1));
+    $("#hcal-next")?.addEventListener("click", () => shiftHomeMonth(1));
+    $("#hcal-today")?.addEventListener("click", () => {
+      homeCalStart = Jalali.monthStartOf(new Date());
+      renderHomeCalendar();
+    });
+    $("#quick-add")?.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const input = $("#quick-add-input");
+      const text = input.value.trim();
+      if (!text) return;
+      tasks.push({
+        id: uid("task"),
+        title: text.split("\n")[0].trim().slice(0, 160),
+        note: "",
+        priority: "medium",
+        due: "",
+        project: "",
+        done: false,
+        source: "quick",
+        created: Date.now(),
+      });
+      input.value = "";
+      saveTasks();
+      toast("به فهرست موارد اضافه شد.");
+      logActivity("تسک سریع از صفحه اصلی افزوده شد.");
+    });
+    $("#calendar-max")?.addEventListener("click", () => {
+      calendarMaximized = !calendarMaximized;
+      applyCalendarMaximized();
+      Store.set("calendarMaximized", calendarMaximized);
+    });
+    $("#open-terminal-btn").addEventListener("click", () => {
+      const target = normalizeBaseUrl(settings.baseUrl);
+      try {
+        if (typeof chrome !== "undefined" && chrome.tabs && chrome.tabs.create) {
+          chrome.tabs.create({ url: target });
+        } else {
+          window.open(target, "_blank");
+        }
+        logActivity(`وب/ترمینال OpenCode در تب جدید باز شد.`);
+      } catch (_) {
+        window.open(target, "_blank");
+      }
+    });
     $("#open-settings").addEventListener("click", () => {
       fillSettings();
       openModal("settings-modal");
@@ -2502,10 +3287,10 @@
       if (event.key === "Escape") {
         closeModal("settings-modal");
         closeModal("help-modal");
+        closeModal("calendar-modal");
         closeTaskForm();
         toggleChatPanel(false);
-      }
-    });
+      }    });
 
     $("#settings-form").addEventListener("submit", async (event) => {
       event.preventDefault();
@@ -2525,6 +3310,7 @@
       if (connectionChanged) checkConnection();
       await Store.set("settings", settings);
       closeModal("settings-modal");
+      renderQuickLaunch();
       toast("تنظیمات ذخیره شد.");
       if (sessionID && (settings.model || "") !== previousModel) {
         try {
@@ -2555,11 +3341,24 @@
   async function init() {
     const storedSettings = await Store.get("settings", {});
     settings = { ...DEFAULT_SETTINGS, ...storedSettings, baseUrl: normalizeBaseUrl(storedSettings.baseUrl) };
+    // مهاجرت یکباره: میانبر تقویم گوگل به تقویم شمسی داخلی
+    let shortcutsMigrated = false;
+    (settings.shortcuts || []).forEach((shortcut) => {
+      if (/calendar\.google\.com/i.test(shortcut.url || "") && /تقویم|calendar/i.test(shortcut.title || "")) {
+        shortcut.url = "internal:calendar.html";
+        shortcutsMigrated = true;
+      }
+    });
+    if (shortcutsMigrated) await Store.set("settings", settings);
     applyTheme(settings.theme);
     modelLimited = (await Store.get(modelLimitStorageKey, null)) === modelLimitScope(settings);
     tasks = await Store.get("tasks", initialTasks());
     chat = await Store.get("chat", []);
     sessionID = await Store.get("sessionID", "");
+    chatMaximized = await Store.get("chatPanelMaximized", false);
+    calendarMaximized = await Store.get("calendarMaximized", false);
+    healthState = await Store.get("shortcutHealth", {});
+    scanHistory = await Store.get("scanHistory", []);
     lastScan = await Store.get("lastScanReport", null);
     lastInbox = await Store.get("lastInboxReport", null);
     projectSeenAt = await Store.get("projectSeenAt", {});
@@ -2577,14 +3376,18 @@
     applyAvatarPos();
     bindEvents();
     bindAvatar();
-    showView("dashboard");
+    showView("home");
     renderTasks();
     renderChat();
     renderScanReport();
     renderInboxReport();
+    renderScanHistory();
+    renderQuickLaunch();
     updateSessionLabel();
     fillSettings();
     checkConnection();
+    refreshShortcutHealth();
+    setInterval(() => refreshShortcutHealth(), HEALTH_TTL);
   }
 
   document.addEventListener("DOMContentLoaded", init);
