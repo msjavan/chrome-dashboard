@@ -11,7 +11,8 @@
   ],
   "host_permissions": [
     "http://localhost/*",
-    "http://127.0.0.1/*"
+    "http://127.0.0.1/*",
+    "https://services.irangpu.com/*"
   ],
   "icons": {
     "16": "icons/icon16.png",

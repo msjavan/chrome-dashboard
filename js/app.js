@@ -14,6 +14,15 @@
     { action: "external_directory", resource: "*", effect: "allow" },
   ]);
 
+  const marketDefaults = {
+    apiKey: "",
+    model: "GPT OSS 20B",
+    assistantId: "06248bf9-7a62-4e6e-9cd2-64dac3b5d243",
+  };
+  const chatOneBase = "https://services.irangpu.com/v1/assistants";
+  let marketRequest = null;
+  let marketStatusVersion = 0;
+  let marketSettings = { ...marketDefaults };
   let settings = { ...DEFAULT_SETTINGS };
   let tasks = [];
   let chat = [];
@@ -1037,7 +1046,110 @@
     $("#clear-project-filter").disabled = projectFilter === null;
   }
 
+  let desktopProject = null;
+
+  function setDesktop(active) {
+    document.body.classList.toggle("desktop-mode", active);
+    $("#desktop").hidden = !active;
+    $("#desk-switch").textContent = active ? "نمای عادی" : "نمای دسکتاپ";
+    if (active) renderDesktop();
+  }
+
+  function renderDesktop() {
+    if ($("#desktop").hidden) return;
+    const folders = knownProjects().filter(name => name.toLowerCase() !== INBOX_FOLDER);
+    const counts = new Map();
+    for (const task of tasks) {
+      if (!task.done && task.project) counts.set(task.project, (counts.get(task.project) || 0) + 1);
+    }
+    const query = normalizeTitle($("#desk-search").value);
+    const grid = $("#desk-grid");
+    const focusProject = grid.contains(document.activeElement) && document.activeElement.dataset.project;
+    grid.replaceChildren();
+    for (const name of folders.sort((a, b) => a.localeCompare(b, "fa"))) {
+      if (!normalizeTitle(name).includes(query)) continue;
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.project = name;
+      button.setAttribute("aria-pressed", String(name === desktopProject));
+      const count = counts.get(name) || 0;
+      button.setAttribute("aria-label", name + "، " + fa(count) + " مسئلهٔ باز");
+      const icon = document.createElement("span");
+      icon.className = "desk-folder";
+      icon.setAttribute("aria-hidden", "true");
+      if (count) {
+        const badge = document.createElement("span");
+        badge.textContent = fa(count);
+        icon.append(badge);
+      }
+      const label = document.createElement("bdi");
+      label.textContent = name;
+      button.append(icon, label);
+      grid.append(button);
+      if (focusProject === name) button.focus({preventScroll:true});
+    }
+    const matches = query ? sortedTasks().filter(task =>
+      [task.title, task.note, task.project].some(value => normalizeTitle(value).includes(query))
+    ) : [];
+    const results = $("#desk-matches ul");
+    results.replaceChildren();
+    for (const task of matches) {
+      const row = document.createElement("li");
+      const details = document.createElement("details");
+      const summary = document.createElement("summary");
+      const context = document.createElement("small");
+      context.textContent = [task.project || "بدون پروژه", task.done ? "انجام‌شده" : "باز"].join(" · ");
+      summary.append(document.createTextNode(task.title + " "), context);
+      const note = document.createElement("p");
+      note.textContent = task.note || "یادداشتی ثبت نشده است.";
+      details.append(summary, note);
+      row.append(details);
+      results.append(row);
+    }
+    $("#desk-matches").hidden = !matches.length;
+    $("#desk-empty").textContent = grid.childElementCount || matches.length ? "" : query ? "پروژه یا مسئله‌ای پیدا نشد." :
+      projectListState === "loading" ? "در حال دریافت پروژه‌ها…" :
+      projectListState === "error" ? "دریافت پروژه‌ها ممکن نشد. اتصال را بررسی کنید." : "هنوز پروژه‌ای ثبت نشده است.";
+    if (!folders.includes(desktopProject)) desktopProject = null;
+    $("#desk-window").hidden = !desktopProject;
+    if (!desktopProject) return;
+    $("#desk-title").textContent = desktopProject;
+    const open = sortedTasks().filter(task => task.project === desktopProject && !task.done);
+    $("#desk-count").textContent = fa(open.length) + " مسئلهٔ باز";
+    const list = $("#desk-tasks");
+    list.replaceChildren();
+    for (const task of open) {
+      const row = document.createElement("li");
+      const label = document.createElement("label");
+      const check = document.createElement("input");
+      check.type = "checkbox";
+      check.addEventListener("change", async () => {
+        task.done = true;
+        await saveTasks();
+        logActivity("«" + task.title + "» انجام شد.");
+        ($("#desk-tasks input") || $("#desk-close")).focus();
+      });
+      label.append(check, document.createTextNode(task.title));
+      row.append(label);
+      if (task.priority === "urgent") {
+        const priority = document.createElement("small");
+        priority.textContent = "فوری";
+        row.append(priority);
+      }
+      list.append(row);
+    }
+  }
+
+  function closeDesktopProject() {
+    const name = desktopProject;
+    desktopProject = null;
+    renderDesktop();
+    const opener = [...$("#desk-grid").children].find(button => button.dataset.project === name);
+    (opener || $("#desk-search")).focus();
+  }
+
   function renderProjects() {
+    renderDesktop();
     const list = $("#project-list");
     const focusedFolder = list.contains(document.activeElement) ? document.activeElement.value : null;
     const scrollTop = list.scrollTop;
@@ -1346,10 +1458,15 @@
     });
   }
 
-  function makeBubble(role, text) {
+  function makeBubble(role, text, assistant) {
     const bubble = document.createElement("div");
     bubble.className = `bubble ${role}`;
-    if (role === "assistant") appendFormatted(bubble, text);
+    if (role === "assistant") {
+      const author = document.createElement("strong");
+      author.textContent = assistant === "market" ? "دستیار تخصصی بازارگاه" : "دستیار عمومی";
+      bubble.append(author);
+      appendFormatted(bubble, text);
+    }
     else bubble.textContent = text;
     return bubble;
   }
@@ -1367,13 +1484,13 @@
         )
       );
     } else {
-      chat.forEach((message) => container.append(makeBubble(message.role, message.text)));
+      chat.forEach((message) => container.append(makeBubble(message.role, message.text, message.assistant)));
     }
     container.scrollTop = container.scrollHeight;
   }
 
-  async function addChat(role, text) {
-    chat.push({ role, text, time: Date.now() });
+  async function addChat(role, text, metadata = {}) {
+    chat.push({ role, text, time: Date.now(), ...metadata });
     if (chat.length > 80) chat = chat.slice(-80);
     await Store.set("chat", chat);
     renderChat();
@@ -1387,6 +1504,8 @@
 
   function setBusy(value) {
     busy = value;
+    $("#assistant-picker fieldset").disabled = value;
+    if (value) $("#assistant-picker").open = false;
     $("#send-btn").disabled = value;
     $("#stop-btn").hidden = !value;
     $("#send-btn").textContent = value ? "در حال پاسخ…" : "ارسال";
@@ -1884,9 +2003,122 @@
       .join("\n\n");
   }
 
+  function marketStatus(state, label) {
+    $("#market-status").className = "status-pill " + state;
+    $("#market-state").textContent = "اتصال چت وان · " + label;
+    $("#market-status").title = label + " — بررسی مجدد دسترسی دستیار بازارگاه";
+  }
+
+  async function chatOneFetch(url, apiKey, options) {
+    const response = await fetch(url, {
+      ...options, redirect: "error", credentials: "omit", cache: "no-store",
+      headers: { Authorization: "Bearer " + apiKey, ...(options.body ? { "Content-Type": "application/json" } : {}) }
+    });
+    if (!response.ok) {
+      const reasons = {401: "کلید نامعتبر", 403: "دسترسی کافی نیست", 404: "دستیار یافت نشد", 429: "محدودیت درخواست"};
+      const payload = await response.json().catch(() => null);
+      const detail = payload?.detail ?? payload?.error?.message ?? payload?.message;
+      const description = Array.isArray(detail) ? detail.slice(0, 3).map(item =>
+        [Array.isArray(item?.loc) ? item.loc.join(".") : "", item?.msg].filter(Boolean).join(" — ")
+      ).join("؛ ") : typeof detail === "string" ? detail : "";
+      const title = response.status === 422 ? "اعتبارسنجی درخواست ناموفق بود" : reasons[response.status] || "خطای سرویس";
+      const safeDetail = description.split(apiKey).join("[…]").replace(/Bearer\s+[^\s,;]+|sk-[\w-]+/gi, "[…]").slice(0, 350);
+      throw new Error(title + " (" + response.status + ")" + (safeDetail ? " · " + safeDetail : ""));
+    }
+    return response.json();
+  }
+
+  async function checkMarketAccess() {
+    const version = ++marketStatusVersion;
+    const { apiKey, assistantId, model } = marketSettings;
+    if (!apiKey || !assistantId || !model) {
+      marketStatus("", "تنظیمات ناقص");
+      return;
+    }
+    marketStatus("checking", "در حال بررسی");
+    const signal = AbortSignal.timeout(15000);
+    try {
+      for (let offset = 0; version === marketStatusVersion; offset += 100) {
+        const page = await chatOneFetch(chatOneBase + "?limit=100&offset=" + offset, apiKey, { signal });
+        if (version !== marketStatusVersion) return;
+        if (!Array.isArray(page)) throw new Error("پاسخ نامعتبر");
+        if (page.some(item => item?.id === assistantId)) {
+          marketStatus("online", "دستیار در دسترس");
+          return;
+        }
+        if (page.length < 100) {
+          marketStatus("offline", "دستیار در فهرست نیست");
+          return;
+        }
+      }
+    } catch (error) {
+      if (version === marketStatusVersion) marketStatus("offline", "بررسی فهرست ناموفق · " + error.message);
+    }
+  }
+
+  async function sendMarketQuestion(question) {
+    const { apiKey, assistantId, model } = marketSettings;
+    if (!apiKey || !assistantId || !model) {
+      $("#open-settings").click();
+      $(!apiKey ? "#market-key" : !assistantId ? "#market-id" : "#market-model").focus();
+      toast("تنظیمات دستیار بازارگاه را تکمیل کنید.");
+      return;
+    }
+    const messages = [];
+    let previousQuestion;
+    for (const item of chat) {
+      if (item.assistant !== "market" || item.marketId !== assistantId) continue;
+      if (item.role === "user") previousQuestion = item.text;
+      else {
+        if (item.role === "assistant" && previousQuestion) {
+          messages.push({role: "user", content: previousQuestion}, {role: "assistant", content: item.text});
+        }
+        previousQuestion = null;
+      }
+    }
+    messages.push({role: "user", content: question});
+    const meta = { assistant: "market", marketId: assistantId };
+    const request = new AbortController();
+    marketRequest = controller = request;
+    const version = ++marketStatusVersion;
+    setBusy(true);
+    $("#new-session-btn").disabled = $("#clear-chat-btn").disabled = true;
+    $("#chat-input").value = "";
+    $("#chat-status").textContent = "در انتظار پاسخ بازارگاه…";
+    marketStatus("checking", "در حال ارسال");
+    logActivity("بازارگاه · ارسال پرسش با مدل " + model);
+    try {
+      await addChat("user", question, meta);
+      const data = await chatOneFetch(chatOneBase + "/" + encodeURIComponent(assistantId) + "/completions", apiKey, {
+        method: "POST", signal: AbortSignal.any([request.signal, AbortSignal.timeout(180000)]),
+        body: JSON.stringify({model, messages})
+      });
+      const reply = data?.choices?.[0]?.message?.content;
+      if (typeof reply !== "string" || !reply.trim()) throw new Error("پاسخ متنی دریافت نشد");
+      logActivity("بازارگاه · پاسخ دریافت شد.");
+      await addChat("assistant", reply, meta);
+      $("#chat-status").textContent = "آماده";
+      if (version === marketStatusVersion) marketStatus("online", "پاسخ دریافت شد");
+    } catch (error) {
+      const message = request.signal.aborted ? "ارسال متوقف شد" : error.message;
+      $("#chat-status").textContent = message;
+      if (version === marketStatusVersion) marketStatus(request.signal.aborted ? "" : "offline", message);
+      logActivity("بازارگاه · " + message);
+      await addChat("error", "بازارگاه · " + message, meta);
+    } finally {
+      marketRequest = controller = null;
+      $("#new-session-btn").disabled = $("#clear-chat-btn").disabled = false;
+      setBusy(false);
+    }
+  }
+
   async function sendQuestion(rawQuestion) {
     const question = rawQuestion.trim();
     if (!question || busy) return;
+    if ($("#assistant-picker input:checked").value === "market") {
+      await sendMarketQuestion(question);
+      return;
+    }
     if (addTaskMode) {
       await addTaskFromText(question);
       return;
@@ -1994,7 +2226,7 @@
   function stopAnswer() {
     if (!busy || !controller) return;
     controller.abort();
-    if (!comparingDuplicates && sessionID) OpenCode.interrupt(settings, sessionID).catch(() => {});
+    if (!marketRequest && !comparingDuplicates && sessionID) OpenCode.interrupt(settings, sessionID).catch(() => {});
     $("#chat-status").textContent = "در حال توقف…";
   }
 
@@ -2964,6 +3196,10 @@
   }
 
   function fillSettings() {
+    $("#market-key").value = marketSettings.apiKey;
+    $("#market-model-options").hidden = true;
+    $("#market-model").value = marketSettings.model;
+    $("#market-id").value = marketSettings.assistantId;
     $("#setting-theme").value = settings.theme || DEFAULT_SETTINGS.theme;
     $("#setting-base-url").value = settings.baseUrl;
     $("#setting-directory").value = settings.directory || "";
@@ -3090,6 +3326,26 @@
   }
 
   function bindEvents() {
+    $("#desk-switch").addEventListener("click", () => {
+      const active = $("#desktop").hidden;
+      setDesktop(active);
+      Store.set("desktopMode", active);
+    });
+    $("#desk-search").addEventListener("input", () => {
+      desktopProject = null;
+      renderDesktop();
+    });
+    $("#desk-grid").addEventListener("click", event => {
+      const button = event.target.closest("button[data-project]");
+      if (!button) return;
+      desktopProject = button.dataset.project;
+      renderDesktop();
+      $("#desk-title").focus();
+    });
+    $("#desk-close").addEventListener("click", closeDesktopProject);
+    $("#desk-window").addEventListener("keydown", event => {
+      if (event.key === "Escape") closeDesktopProject();
+    });
     $("#show-dashboard").addEventListener("click", () => showView("dashboard", true));
     $("#show-task-list").addEventListener("click", () => showView("tasks", true));
     $("#show-home")?.addEventListener("click", () => showView("home"));
@@ -3181,6 +3437,53 @@
       closeTaskForm();
     });
 
+    $("#market-model-options").addEventListener("change", event => {
+      if (event.target.value) $("#market-model").value = event.target.value;
+    });
+    $("#market-load-models").addEventListener("click", async event => {
+      const key = $("#market-key").value.trim();
+      if (!key) { $("#market-key").focus(); toast("ابتدا کلید ChatOne را وارد کنید."); return; }
+      const button = event.currentTarget;
+      const select = $("#market-model-options");
+      button.disabled = true;
+      select.hidden = true;
+      try {
+        const catalog = await chatOneFetch("https://services.irangpu.com/v1/models", key, {signal: AbortSignal.timeout(15000)});
+        const models = Array.isArray(catalog) ? catalog : catalog?.data;
+        if (!Array.isArray(models)) throw new Error("فهرست مدل‌ها قابل خواندن نیست.");
+        const options = models.filter(item => typeof item?.id === "string" && item.id)
+          .map(item => new Option(item.id, item.id));
+        if (!options.length) throw new Error("مدلی برای این حساب پیدا نشد.");
+        select.replaceChildren(new Option("شناسهٔ مدل را انتخاب کنید", ""), ...options);
+        select.hidden = false;
+        select.focus();
+      } catch (error) {
+        logActivity("فهرست مدل‌های ChatOne · " + error.message);
+        toast(error.message);
+      } finally { button.disabled = false; }
+    });
+    $("#market-status").addEventListener("click", checkMarketAccess);
+    const picker = $("#assistant-picker");
+    picker.addEventListener("change", event => {
+      const market = event.target.value === "market";
+      if (market && addTaskMode) $("#add-task-mode-btn").click();
+      $("#add-task-mode-btn").hidden = market;
+      $("#suggestions").hidden = market;
+      $("#assistant-name").textContent = market ? "دستیار تخصصی بازارگاه" : "دستیار عمومی";
+      $("#chat-status").textContent = market ? "گیرنده: بازارگاه" : "آماده";
+      picker.open = false;
+      $("#chat-input").focus();
+    });
+    document.addEventListener("click", event => {
+      if (!picker.contains(event.target)) picker.open = false;
+    });
+    picker.addEventListener("keydown", event => {
+      if (event.key === "Escape" && picker.open) {
+        event.stopPropagation();
+        picker.open = false;
+        picker.querySelector("summary").focus();
+      }
+    });
     $("#chat-form").addEventListener("submit", (event) => {
       event.preventDefault();
       sendQuestion($("#chat-input").value);
@@ -3294,6 +3597,14 @@
 
     $("#settings-form").addEventListener("submit", async (event) => {
       event.preventDefault();
+      const nextMarketSettings = {
+        apiKey: $("#market-key").value.trim(),
+        model: $("#market-model").value.trim(),
+        assistantId: $("#market-id").value.trim(),
+      };
+      await Store.set("marketSettings", nextMarketSettings);
+      marketSettings = nextMarketSettings;
+      checkMarketAccess();
       const previousModel = settings.model || "";
       const nextSettings = { ...readSettingsForm(), avatarPos: settings.avatarPos };
       if (nextSettings.directory !== settings.directory || nextSettings.baseUrl !== settings.baseUrl) {
@@ -3339,6 +3650,7 @@
   }
 
   async function init() {
+    marketSettings = { ...marketDefaults, ...await Store.get("marketSettings", {}) };
     const storedSettings = await Store.get("settings", {});
     settings = { ...DEFAULT_SETTINGS, ...storedSettings, baseUrl: normalizeBaseUrl(storedSettings.baseUrl) };
     // مهاجرت یکباره: میانبر تقویم گوگل به تقویم شمسی داخلی
@@ -3374,6 +3686,7 @@
     }).format(new Date());
 
     applyAvatarPos();
+    setDesktop(await Store.get("desktopMode", false));
     bindEvents();
     bindAvatar();
     showView("home");
@@ -3385,6 +3698,7 @@
     renderQuickLaunch();
     updateSessionLabel();
     fillSettings();
+    checkMarketAccess();
     checkConnection();
     refreshShortcutHealth();
     setInterval(() => refreshShortcutHealth(), HEALTH_TTL);

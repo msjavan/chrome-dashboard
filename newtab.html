@@ -41,10 +41,7 @@
 
       <div class="topbar-actions">
         <button id="today-label" class="today-btn muted small" type="button" title="نمایش تقویم شمسی" aria-label="نمایش تقویم شمسی">—</button>
-        <button id="status-pill" class="status-pill checking" type="button" title="بررسی اتصال به سرور OpenCode">
-          <span class="status-dot" aria-hidden="true"></span><span id="status-text" role="status">در حال بررسی اتصال…</span>
-        </button>
-        <button id="open-terminal-btn" class="icon-btn" type="button" title="باز کردن ترمینال/وب OpenCode در تب جدید" aria-label="ترمینال OpenCode"><span aria-hidden="true" dir="ltr">&gt;_</span></button>
+
         <button id="open-settings" class="icon-btn" type="button" title="تنظیمات" aria-label="تنظیمات">⚙</button>
       </div>
     </header>
@@ -184,8 +181,30 @@
   </div>
   </div>
 
+  <main id="desktop" aria-label="میز کار پروژه‌ها" hidden>
+    <header class="desk-head"><strong>میز کار</strong><input type="search" id="desk-search" aria-label="جستجو در پروژه‌ها و مسائل" placeholder="جستجو در پروژه‌ها و مسائل"></header>
+    <div id="desk-grid" aria-label="پروژه‌ها"></div>
+    <section id="desk-matches" aria-labelledby="desk-matches-title" hidden>
+      <h2 id="desk-matches-title">مسائل یافت‌شده</h2>
+      <ul></ul>
+    </section>
+    <p id="desk-empty" role="status"></p>
+    <section id="desk-window" aria-labelledby="desk-title" hidden>
+      <header><div><h2 id="desk-title" dir="auto" tabindex="-1"></h2><small id="desk-count"></small></div>
+        <button type="button" class="icon-btn" id="desk-close" aria-label="بستن پنجره پروژه">×</button></header>
+      <ul id="desk-tasks"></ul>
+    </section>
+  </main>
+
   <footer class="status-bar">
-    <span>دستیار محلی شما — بدون ارسال داده به سرویسهای شخص ثالث</span>
+    <button id="desk-switch" type="button" aria-controls="desktop">نمای دسکتاپ</button>
+    <button id="market-status" type="button" class="status-pill" title="بررسی دسترسی دستیار بازارگاه">
+      <span class="status-dot" aria-hidden="true"></span><span id="market-state" role="status">اتصال چت وان</span>
+    </button>
+    <button id="status-pill" class="status-pill checking" type="button" title="بررسی اتصال به سرور OpenCode">
+          <span class="status-dot" aria-hidden="true"></span><span id="status-text" role="status">در حال بررسی اتصال…</span>
+        </button>
+    <button id="open-terminal-btn" class="icon-btn" type="button" title="باز کردن ترمینال/وب OpenCode در تب جدید" aria-label="ترمینال OpenCode"><span aria-hidden="true" dir="ltr">&gt;_</span></button>
     <div class="status-actions">
       <button id="open-help" class="link-btn" type="button">راهنما و عیب یابی</button>
       <button id="open-activity-report" class="activity-bar-btn" type="button" aria-label="باز کردن گزارش فعالیت‌ها"
@@ -276,6 +295,21 @@
           <input id="setting-include-tasks" type="checkbox" checked>
           <span>ارسال فهرست مسائل باز به عنوان زمینه همراه هر پرسش</span>
         </label>
+        <fieldset class="market-settings">
+          <legend>دستیار تخصصی بازارگاه · ChatOne</legend>
+          <p class="hint" dir="ltr">services.irangpu.com</p>
+          <label>کلید API
+            <input id="market-key" type="password" dir="ltr" autocomplete="off" spellcheck="false">
+          </label>
+          <label>شناسهٔ مدل مجاز
+            <input id="market-model" type="text" dir="ltr" spellcheck="false">
+          </label>
+          <button id="market-load-models" class="ghost-btn" type="button">دریافت مدل‌های حساب ChatOne</button>
+          <select id="market-model-options" aria-label="انتخاب شناسهٔ مدل بازارگاه" hidden></select>
+          <label>شناسهٔ دستیار
+            <input id="market-id" type="text" dir="ltr" spellcheck="false">
+          </label>
+        </fieldset>
         <div class="shortcut-editor">
           <p class="small muted">میانبرهای پرکاربرد — روی صفحه با کلیدهای Ctrl+1 تا Ctrl+9 هم باز میشوند (کلیک وسط = تب پسزمینه).</p>
           <div id="shortcut-rows" class="shortcut-rows"></div>
@@ -352,6 +386,13 @@
         <span id="chat-status" class="muted small">آماده</span>
         <div class="chat-buttons">
           <button id="stop-btn" class="danger-btn" type="button" hidden>توقف</button>
+          <details id="assistant-picker">
+            <summary><span id="assistant-name">دستیار عمومی</span> ▴</summary>
+            <fieldset><legend>انتخاب دستیار</legend>
+              <label><input type="radio" name="chat-assistant" value="general" checked> دستیار عمومی</label>
+              <label><input type="radio" name="chat-assistant" value="market"> دستیار تخصصی بازارگاه</label>
+            </fieldset>
+          </details>
           <button id="send-btn" class="primary-btn" type="submit">ارسال</button>
         </div>
       </div>
