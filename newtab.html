@@ -59,6 +59,8 @@
             <input id="quick-add-input" type="text" maxlength="200" placeholder="یادداشت سریع… (Enter برای افزودن)">
             <button class="primary-btn" type="submit" title="افزودن به فهرست" aria-label="افزودن به فهرست">＋</button>
           </form>
+          <div id="quick-edits" aria-live="polite"></div>
+          <div class="meeting-layout">
           <div id="home-calendar" class="home-calendar">
             <div class="hcal-head">
               <span id="hcal-title">—</span>
@@ -70,8 +72,23 @@
             </div>
             <div id="hcal-weekdays" class="hcal-weekdays"></div>
             <div id="hcal-grid" class="hcal-grid"></div>
+            <section class="day-meetings"><h3 id="meeting-day"></h3><div id="meeting-list"></div></section>
+            <button id="full-calendar" class="link-btn" type="button">تقویم کامل</button>
           </div>
-          <p class="muted small home-hint">نقطهها سررسید دارند — کلیک روی هر روز، تقویم کامل را باز میکند. برای دیدن مسائل، «داشبورد» یا «فهرست موارد» را از نوار بالا انتخاب کنید.</p>
+          <form id="meeting-form" class="meeting-card">
+            <header><div><h2>ورود به جلسه</h2><label>پروژه <select id="meeting-project"><option value="">بدون پروژه</option></select></label></div>
+              <img src="icons/nexus-camera.webp" alt="" width="104" height="104"></header>
+            <label>نشانی جلسهٔ Nexus<input id="meeting-url" required dir="ltr" type="text" inputmode="url" placeholder="meet.haiocloud.com/r/…" autocomplete="off"></label>
+            <div id="meeting-schedule" hidden>
+              <label>عنوان جلسه<input id="meeting-name" maxlength="100"></label>
+              <label>ساعت<input type="time" id="meeting-time"></label>
+            </div>
+            <div class="meeting-actions">
+              <button type="submit" class="primary-btn">ورود به جلسه</button>
+              <button id="save-meeting" class="ghost-btn" type="button">ذخیره در تقویم</button>
+            </div>
+          </form>
+          </div>
         </div>
       </section>
       <section id="dashboard-view" class="dashboard" aria-labelledby="dashboard-heading" hidden>
@@ -184,6 +201,10 @@
   <main id="desktop" aria-label="میز کار پروژه‌ها" hidden>
     <header class="desk-head"><strong>میز کار</strong><input type="search" id="desk-search" aria-label="جستجو در پروژه‌ها و مسائل" placeholder="جستجو در پروژه‌ها و مسائل"></header>
     <div id="desk-grid" aria-label="پروژه‌ها"></div>
+    <div id="desk-project-menu" aria-label="عملیات پروژه" role="group" hidden>
+      <button type="button" id="desk-open-folder">باز کردن پوشهٔ پروژه</button>
+      <button type="button" id="desk-filter-project">نمایش در نمای عادی با فیلتر پروژه</button>
+    </div>
     <section id="desk-matches" aria-labelledby="desk-matches-title" hidden>
       <h2 id="desk-matches-title">مسائل یافت‌شده</h2>
       <ul></ul>
@@ -198,6 +219,7 @@
 
   <footer class="status-bar">
     <button id="desk-switch" type="button" aria-controls="desktop">نمای دسکتاپ</button>
+    <button id="borna-status" class="status-pill" type="button" hidden title="بررسی دوبارهٔ شبکهٔ برنا"><span class="status-dot" aria-hidden="true"></span><span id="borna-state" role="status"></span></button>
     <button id="market-status" type="button" class="status-pill" title="بررسی دسترسی دستیار بازارگاه">
       <span class="status-dot" aria-hidden="true"></span><span id="market-state" role="status">اتصال چت وان</span>
     </button>
@@ -295,6 +317,12 @@
           <input id="setting-include-tasks" type="checkbox" checked>
           <span>ارسال فهرست مسائل باز به عنوان زمینه همراه هر پرسش</span>
         </label>
+        <fieldset><legend>شبکهٔ برنا</legend>
+          <label><input type="checkbox" id="borna-enabled"> ورود خودکار به هات‌اسپات برنا</label>
+          <label>نام کاربری شبکه<input id="borna-user" dir="ltr" autocomplete="off"></label>
+          <label>رمز شبکه<input id="borna-password" type="password" dir="ltr" autocomplete="off"></label>
+          <p class="hint">اطلاعات در همین پروفایل مرورگر ذخیره می‌شود. پورتال borna.wan.local از HTTP استفاده می‌کند؛ رمز هنگام ورود در شبکه رمزنگاری نمی‌شود.</p>
+        </fieldset>
         <fieldset class="market-settings">
           <legend>دستیار تخصصی بازارگاه · ChatOne</legend>
           <p class="hint" dir="ltr">services.irangpu.com</p>
@@ -372,6 +400,7 @@
       <button id="clear-chat-btn" class="ghost-btn small-btn" type="button" title="پاک کردن پیامها">پاک کردن</button>
     </div>
 
+    <nav id="chat-tabs" aria-label="جلسه‌های گفتگو"></nav>
     <div id="chat-messages" class="chat-messages" role="log" aria-live="polite"></div>
 
     <div class="suggestions" id="suggestions">
@@ -419,6 +448,7 @@
   <script src="js/storage.js"></script>
   <script src="js/jalali.js"></script>
   <script src="js/opencode.js"></script>
+  <script src="js/borna.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

@@ -8,6 +8,7 @@
 
   let currentStart = null;
   let tasks = [];
+  let meetings = [];
 
   function render() {
     if (!currentStart) return;
@@ -85,12 +86,19 @@
         cell.append(more);
       }
 
-      if (dayTasks.length) {
+      const dayMeetings = meetings.filter(item => item.date === Jalali.dateKey(date));
+      for (const meeting of dayMeetings) {
+        const line = document.createElement("div");
+        line.className = "cal-task";
+        line.textContent = meeting.time + " · " + meeting.title;
+        cell.append(line);
+      }
+      if (dayTasks.length || dayMeetings.length) {
         cell.classList.add("has-tasks");
         cell.tabIndex = 0;
-        cell.addEventListener("click", () => showDayDetails(date, dayTasks));
+        cell.addEventListener("click", () => showDayDetails(date, dayTasks, dayMeetings));
         cell.addEventListener("keydown", (event) => {
-          if (event.key === "Enter") showDayDetails(date, dayTasks);
+          if (event.key === "Enter") showDayDetails(date, dayTasks, dayMeetings);
         });
       }
 
@@ -102,7 +110,7 @@
     return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
   }
 
-  function showDayDetails(date, dayTasks) {
+  function showDayDetails(date, dayTasks, dayMeetings) {
     const details = $("#cal-day-details");
     const jalali = Jalali.toJalali(date);
     details.replaceChildren();
@@ -120,6 +128,11 @@
       li.title = task.note || "";
       list.append(li);
     });
+    for (const meeting of dayMeetings) {
+      const li = document.createElement("li");
+      li.textContent = [meeting.time, meeting.title, meeting.project].filter(Boolean).join(" · ");
+      list.append(li);
+    }
     details.append(list);
     details.hidden = false;
   }
@@ -144,6 +157,7 @@
   }
 
   async function init() {
+    meetings = await Store.get("meetings", []);
     tasks = await Store.get("tasks", []);
     if (window.self !== window.top) {
       // داخل پنجره صفحه اصلی نمایش داده میشود؛ حالت فشرده و بدون کنترلهای پنجره

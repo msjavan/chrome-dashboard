@@ -50,6 +50,8 @@
   let chatMaximized = false;
   let calendarMaximized = false;
   let homeCalStart = null;
+  let meetingDay = Jalali.dateKey(new Date());
+  let meetings = [];
   let healthState = {};
   let scanHistory = [];
   let controller = null;
@@ -590,6 +592,8 @@
       dueCounts.set(task.due, (dueCounts.get(task.due) || 0) + 1);
     });
 
+    renderDayMeetings();
+    const meetingDates = new Set(meetings.map(item => item.date));
     const todayIso = Jalali.dateKey(new Date());
     for (let day = 1; day <= length; day += 1) {
       const date = Jalali.addDays(start, day - 1);
@@ -606,14 +610,85 @@
         dot.className = "dot";
         dayButton.append(dot);
       }
+      dayButton.setAttribute("aria-pressed", String(iso === meetingDay));
+      if (meetingDates.has(iso)) dayButton.classList.add("has-meeting");
       dayButton.addEventListener("click", () => {
-        const frame = $("#calendar-frame");
-        if (frame) frame.src = "calendar.html";
-        openModal("calendar-modal");
-        applyCalendarMaximized();
+        meetingDay = iso;
+        renderHomeCalendar();
+        grid.querySelector('[aria-pressed="true"]').focus();
       });
       grid.append(dayButton);
     }
+  }
+
+  function nexusRoom(value) {
+    try {
+      const url = new URL(value.includes("://") ? value : "https://" + value);
+      if (url.origin === "https://meet.haiocloud.com" && !url.username && !url.password &&
+          /^\/r\/[a-zA-Z0-9_-]+\/?$/.test(url.pathname)) return url.href;
+    } catch { /* Invalid room address. */ }
+    return "";
+  }
+
+  function renderDayMeetings() {
+    const day = new Date(meetingDay + "T12:00:00");
+    $("#meeting-day").textContent = "جلسات " + new Intl.DateTimeFormat("fa-IR", {day:"numeric",month:"long"}).format(day);
+    const list = $("#meeting-list");
+    list.replaceChildren();
+    const rows = meetings.filter(item => item.date === meetingDay).sort((a,b) => a.time.localeCompare(b.time));
+    if (!rows.length) list.textContent = "جلسه‌ای ثبت نشده است.";
+    for (const item of rows) {
+      const link = document.createElement("a");
+      const url = nexusRoom(item.url);
+      if (!url) continue;
+      link.href = url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = [item.time, item.title, item.project].filter(Boolean).join(" · ");
+      list.append(link);
+    }
+  }
+
+  function meetingAddress() {
+    const input = $("#meeting-url");
+    const url = nexusRoom(input.value.trim());
+    input.setCustomValidity(url ? "" : "لینک اتاق Nexus را به شکل meet.haiocloud.com/r/room وارد کنید.");
+    input.reportValidity();
+    return url;
+  }
+
+  async function saveMeeting() {
+    const url = meetingAddress();
+    if (!url) return;
+    const schedule = $("#meeting-schedule");
+    if (schedule.hidden) {
+      schedule.hidden = false;
+      $("#save-meeting").textContent = "ثبت جلسه";
+      $("#meeting-name").focus();
+      return;
+    }
+    const time = $("#meeting-time");
+    if (!time.value) { time.required = true; time.reportValidity(); return; }
+    const item = { url, date:meetingDay, time:time.value, project:$("#meeting-project").value,
+      title:$("#meeting-name").value.trim() || "جلسهٔ Nexus" };
+    const button = $("#save-meeting");
+    button.disabled = true;
+    try {
+      await navigator.locks.request("nexus-meetings", async () => {
+        const saved = await Store.get("meetings", []);
+        const index = saved.findIndex(entry => entry.url === url && entry.date === item.date && entry.time === item.time);
+        if (index < 0) saved.push(item);
+        else saved[index] = item;
+        await Store.set("meetings", saved);
+        meetings = saved;
+      });
+      schedule.hidden = true;
+      time.required = false;
+      button.textContent = "ذخیره در تقویم";
+      renderHomeCalendar();
+      toast("جلسه در تقویم ذخیره شد.");
+    } catch { toast("ذخیرهٔ جلسه انجام نشد. دوباره تلاش کنید."); }
+    finally { button.disabled = false; }
   }
 
   function shiftHomeMonth(direction) {
@@ -626,6 +701,7 @@
     if (jm < 1) { jm = 12; jy -= 1; }
     const nextStart = Jalali.findMonthStart(jy, jm);
     if (nextStart) {
+      meetingDay = Jalali.dateKey(nextStart);
       homeCalStart = nextStart;
       renderHomeCalendar();
     }
@@ -1060,7 +1136,11 @@
     const folders = knownProjects().filter(name => name.toLowerCase() !== INBOX_FOLDER);
     const counts = new Map();
     for (const task of tasks) {
-      if (!task.done && task.project) counts.set(task.project, (counts.get(task.project) || 0) + 1);
+      if (task.done || !task.project) continue;
+      const tally = counts.get(task.project) || { total: 0, urgent: 0, high: 0 };
+      tally.total++;
+      if (task.priority === "urgent" || task.priority === "high") tally[task.priority]++;
+      counts.set(task.project, tally);
     }
     const query = normalizeTitle($("#desk-search").value);
     const grid = $("#desk-grid");
@@ -1072,8 +1152,9 @@
       button.type = "button";
       button.dataset.project = name;
       button.setAttribute("aria-pressed", String(name === desktopProject));
-      const count = counts.get(name) || 0;
-      button.setAttribute("aria-label", name + "، " + fa(count) + " مسئلهٔ باز");
+      const tally = counts.get(name);
+      const count = tally?.total || 0;
+      const description = [name, fa(count) + " مسئلهٔ باز"];
       const icon = document.createElement("span");
       icon.className = "desk-folder";
       icon.setAttribute("aria-hidden", "true");
@@ -1085,6 +1166,20 @@
       const label = document.createElement("bdi");
       label.textContent = name;
       button.append(icon, label);
+      if (tally?.urgent || tally?.high) {
+        const priorities = document.createElement("span");
+        priorities.className = "desk-priorities";
+        for (const priority of ["urgent", "high"]) {
+          if (!tally[priority]) continue;
+          const badge = document.createElement("span");
+          badge.className = "desk-priority-" + priority;
+          badge.textContent = fa(tally[priority]) + " " + PRIORITY_LABEL[priority];
+          priorities.append(badge);
+          description.push(badge.textContent);
+        }
+        button.append(priorities);
+      }
+      button.setAttribute("aria-label", description.join("، "));
       grid.append(button);
       if (focusProject === name) button.focus({preventScroll:true});
     }
@@ -1149,6 +1244,11 @@
   }
 
   function renderProjects() {
+    const select = $("#meeting-project");
+    const previous = select.value;
+    const projects = knownProjects().filter(name => name.toLowerCase() !== INBOX_FOLDER);
+    select.replaceChildren(new Option("بدون پروژه", ""), ...projects.map(name => new Option(name, name)));
+    if (projects.includes(previous)) select.value = previous;
     renderDesktop();
     const list = $("#project-list");
     const focusedFolder = list.contains(document.activeElement) ? document.activeElement.value : null;
@@ -1492,7 +1592,8 @@
   async function addChat(role, text, metadata = {}) {
     chat.push({ role, text, time: Date.now(), ...metadata });
     if (chat.length > 80) chat = chat.slice(-80);
-    await Store.set("chat", chat);
+    await persistTab();
+    renderChatTabs();
     renderChat();
   }
 
@@ -1504,6 +1605,9 @@
 
   function setBusy(value) {
     busy = value;
+    $("#new-session-btn").disabled = value;
+    renderChatTabs();
+    if (!value) persistTab();
     $("#assistant-picker fieldset").disabled = value;
     if (value) $("#assistant-picker").open = false;
     $("#send-btn").disabled = value;
@@ -1581,24 +1685,74 @@
     ].join("\n\n");
   }
 
-  async function addTaskFromText(description) {
+  function requestsTaskCreation(question) {
+    const text = normalizeTitle(question);
+    if (!/(تسک|وظیفه|وظایف|کارها|کارهای|فهرست کار|فهرست موارد|یک کار|یه کار)/.test(text)) return false;
+    if (/(نکن|نساز|نذار|نگذار|نخواهم|نمیخوام|نمی خوام|چطور|چگونه|آموزش|مثال بزن)/.test(text)) return false;
+    return /(?:ایجاد|ثبت|اضافه|درست|تعریف)\s*(?:کنید|کن)(?=$|[\s،.!؟])|بساز(?:ید)?(?=$|[\s،.!؟])/.test(text);
+  }
+
+  function buildChatTasksPrompt(description) {
+    return [
+      "درخواست فعلی کاربر را برای ثبت کار در افزونه اجرا کن. افزونه خروجی ساخت‌یافتهٔ تو را ذخیره می‌کند.",
+      "از گزارش و پیام‌های قبلی همین جلسه برای حل ارجاع‌هایی مثل «همین گزارش» استفاده کن. فقط اقدامات مورد درخواست را استخراج کن. هر اقدام یک تسک مستقل است.",
+      "اگر اقدام مشخص یا اطلاعات کافی وجود ندارد، tasks را خالی و question را یک سؤال روشن‌کننده بنویس. مسئول یا موعد نامعلوم را حدس نزن.",
+      "اولویت‌ها: urgent فوری، high مهم، medium متوسط، low معمولی. مسئول و جزئیات مرتبط را در note بیاور. due فقط برای تاریخ معلوم، به صورت میلادی YYYY-MM-DD.",
+      "پروژه فقط از این فهرست یا خالی: " + knownProjects().join("، "),
+      'فقط JSON با ساختار {"tasks":[{"title":"…","note":"","priority":"medium","project":"","due":""}],"question":""} بده.',
+      "درخواست فعلی: " + description
+    ].join("\n");
+  }
+
+  async function storeChatTasks(data) {
+    if (!Array.isArray(data?.tasks)) throw new Error("پاسخ ساخت تسک قابل خواندن نبود؛ دوباره درخواست کنید.");
+    if (!data.tasks.length) {
+      await addChat("assistant", String(data.question || "کدام اقدام‌ها را به فهرست اضافه کنم؟"));
+      return;
+    }
+    const projects = knownProjects();
+    const additions = [];
+    for (const entry of data.tasks) {
+      if (typeof entry?.title !== "string" || !entry.title.trim()) throw new Error("عنوان یکی از تسک‌ها مشخص نیست.");
+      const title = entry.title.trim().slice(0, 160);
+      const project = projects.find(name => normalizeTitle(name) === normalizeTitle(entry.project)) || "";
+      if ([...tasks, ...additions].some(task => !task.done && (task.project || "") === project &&
+        normalizeTitle(task.title) === normalizeTitle(title))) continue;
+      additions.push({id: uid("task"), title, project, note: String(entry.note || "").slice(0, 1000),
+        priority: Object.hasOwn(PRIORITY_LABEL, entry.priority) ? entry.priority : "medium",
+        due: /^\d{4}-\d{2}-\d{2}$/.test(entry.due) ? entry.due : "",
+        done: false, source: "auto", created: Date.now()});
+    }
+    if (additions.length) {
+      const updated = tasks.concat(additions);
+      await Store.set("tasks", updated);
+      tasks = updated;
+      renderTasks();
+      if (!$("#home-view").hidden) renderHome();
+      logActivity("ثبت تسک از گفتگو: " + fa(additions.length) + " مورد.");
+    }
+    const summary = additions.length ? fa(additions.length) + " تسک ثبت شد:" : "همهٔ موارد از قبل در فهرست باز هستند.";
+    await addChat("assistant", [summary, ...additions.map(item => "• " + item.title + " — " + PRIORITY_LABEL[item.priority])].join("\n"));
+  }
+
+  async function addTaskFromText(description, fromConversation = false) {
+    setBusy(true);
     $("#chat-input").value = "";
     $("#chat-status").textContent = "در حال ارسال…";
-    await addChat("user", description);
-
-    setBusy(true);
     controller = new AbortController();
     const since = Date.now();
     try {
+      await addChat("user", description);
       sessionID = await runModelRequest("ensureSession", settings, sessionID, {
         model: modelRef(settings.model),
       });
-      await Store.set("sessionID", sessionID);
+      await persistTab();
       updateSessionLabel();
       setConnection("online");
 
       $("#chat-status").textContent = "در حال پردازش…";
-      await runModelRequest("prompt", settings, sessionID, buildTaskPrompt(description));
+      const prompt = fromConversation ? buildChatTasksPrompt(description) : buildTaskPrompt(description);
+      await runModelRequest("prompt", settings, sessionID, prompt, { signal: controller.signal });
 
       const reply = await runModelRequest("waitForReply", settings, sessionID, since, {
         signal: controller.signal,
@@ -1610,6 +1764,12 @@
       if (reply.id) chatProcessedIds.add(reply.id);
 
       const parsed = extractJsonValue(reply.text);
+      controller.signal.throwIfAborted();
+      if (fromConversation) {
+        await storeChatTasks(parsed);
+        $("#chat-status").textContent = "آماده";
+        return;
+      }
       const data = parsed && !Array.isArray(parsed) ? parsed : {};
       const title = String(data.title || "").trim().slice(0, 160) || description.slice(0, 120);
       const note = String(data.note || "").trim().slice(0, 1000);
@@ -1699,7 +1859,7 @@
         sessionID = await runModelRequest("ensureSession", settings, sessionID, {
           model: modelRef(settings.model),
         });
-        await Store.set("sessionID", sessionID);
+        await persistTab();
         updateSessionLabel();
         $("#chat-status").textContent = "اتصال موارد بدون پروژه…";
         const candidates = remaining().map((task) => ({ id: task.id, title: task.title, note: task.note || "" }));
@@ -2119,8 +2279,9 @@
       await sendMarketQuestion(question);
       return;
     }
-    if (addTaskMode) {
-      await addTaskFromText(question);
+    const createFromChat = requestsTaskCreation(question);
+    if (addTaskMode || createFromChat) {
+      await addTaskFromText(question, createFromChat);
       return;
     }
 
@@ -2128,9 +2289,8 @@
     logActivity("درخواست گفتگو با OpenCode آغاز شد.");
     $("#chat-input").value = "";
     $("#chat-status").textContent = "در حال ارسال…";
-    await addChat("user", question);
-
     setBusy(true);
+    await addChat("user", question);
     const requestController = new AbortController();
     controller = requestController;
     const since = Date.now();
@@ -2169,12 +2329,14 @@
       }
     };
     try {
+      await addChat("user", question);
+      requestController.signal.throwIfAborted();
       const activeSession = await runModelRequest("ensureSession", chatSettings, sessionID, {
         model: modelRef(chatSettings.model),
       });
       requestController.signal.throwIfAborted();
       sessionID = activeSession;
-      await Store.set("sessionID", sessionID);
+      await persistTab();
       updateSessionLabel();
       setConnection("online");
 
@@ -2230,22 +2392,112 @@
     $("#chat-status").textContent = "در حال توقف…";
   }
 
-  async function newSession() {
-    if (busy) stopAnswer();
-    sessionID = "";
-    await Store.set("sessionID", "");
-    chat = [];
-    await Store.set("chat", chat);
+  let chatTabs = [];
+  let activeTab;
+  let draftTimer;
+
+  function blankChatTab() {
+    return { id: uid("chat"), messages: [], sessionID: "", draft: "" };
+  }
+
+  function captureTab() {
+    Object.assign(activeTab, {messages: chat, sessionID, draft: $("#chat-input").value,
+      assistant: $("#assistant-picker input:checked").value, pendingTaskId, addTaskMode,
+      processed: [...chatProcessedIds], status: $("#chat-status").textContent});
+  }
+
+  function persistTab(removedId, creating = false) {
+    clearTimeout(draftTimer);
+    draftTimer = null;
+    captureTab();
+    const snapshot = structuredClone(activeTab);
+    return navigator.locks.request("chatTabs", async () => {
+      const state = await Store.get("chatTabs", {tabs: [], active: snapshot.id});
+      const index = state.tabs.findIndex(tab => tab.id === snapshot.id);
+      if (index >= 0) state.tabs[index] = snapshot;
+      else if (creating) state.tabs.push(snapshot);
+      if (removedId) state.tabs = state.tabs.filter(tab => tab.id !== removedId);
+      if (state.tabs.some(tab => tab.id === snapshot.id)) state.active = snapshot.id;
+      await Store.set("chatTabs", state);
+    });
+  }
+
+  function renderChatTabs() {
+    const bar = $("#chat-tabs");
+    bar.replaceChildren();
+    for (const tab of chatTabs) {
+      const name = tab.messages.find(item => item.role === "user")?.text || "گفتگوی جدید";
+      const group = document.createElement("span");
+      group.className = "chat-tab" + (tab === activeTab ? " active" : "");
+      const select = document.createElement("button");
+      select.type = "button";
+      select.textContent = name;
+      select.title = name;
+      select.disabled = busy;
+      select.setAttribute("aria-pressed", String(tab === activeTab));
+      select.onclick = () => {
+        if (busy || tab === activeTab) return;
+        persistTab();
+        activateTab(tab);
+        persistTab();
+      };
+      const close = document.createElement("button");
+      close.type = "button";
+      close.textContent = "×";
+      close.disabled = busy;
+      close.setAttribute("aria-label", "بستن گفتگو: " + name);
+      close.onclick = () => {
+        if (busy) return;
+        const index = chatTabs.indexOf(tab);
+        chatTabs.splice(index, 1);
+        const empty = !chatTabs.length;
+        if (empty) chatTabs.push(blankChatTab());
+        if (activeTab === tab) activateTab(chatTabs[Math.min(index, chatTabs.length - 1)]);
+        else renderChatTabs();
+        persistTab(tab.id, empty);
+      };
+      group.append(select, close);
+      bar.append(group);
+    }
+  }
+
+  function activateTab(tab) {
+    activeTab = tab;
+    chat = tab.messages;
+    sessionID = tab.sessionID;
+    pendingTaskId = tab.pendingTaskId || null;
     chatProcessedIds.clear();
-    pendingTaskId = null;
+    for (const id of tab.processed || []) chatProcessedIds.add(id);
+    const market = tab.assistant === "market";
+    $("#assistant-picker input[value=" + (market ? "market" : "general") + "]").checked = true;
+    $("#assistant-picker").open = false;
+    $("#assistant-name").textContent = market ? "دستیار تخصصی بازارگاه" : "دستیار عمومی";
+    $("#add-task-mode-btn").hidden = $("#suggestions").hidden = market;
+    addTaskMode = !market && Boolean(tab.addTaskMode);
+    $("#add-task-mode-btn").classList.toggle("active", addTaskMode);
+    $("#chat-input").placeholder = addTaskMode ? "توضیح تسک جدید…" : "سؤال خود را بنویسید…";
+    $("#chat-input").value = tab.draft || "";
+    $("#chat-status").textContent = tab.status || "آماده";
     updateSessionLabel();
     renderChat();
-    toast("جلسه جدید آغاز خواهد شد.");
+    renderChatTabs();
+    $("#chat-tabs .active")?.scrollIntoView({block:"nearest", inline:"nearest"});
+  }
+
+  function newSession() {
+    if (busy) return;
+    persistTab();
+    const tab = blankChatTab();
+    chatTabs.push(tab);
+    activateTab(tab);
+    persistTab(null, true);
+    $("#chat-input").focus();
   }
 
   async function clearChat() {
     chat = [];
-    await Store.set("chat", chat);
+    await persistTab();
+    renderChatTabs();
     renderChat();
     logActivity("پیام‌های گفتگو پاک شد.");
     $("#chat-status").textContent = "آماده";
@@ -3196,6 +3448,7 @@
   }
 
   function fillSettings() {
+    Borna.fill();
     $("#market-key").value = marketSettings.apiKey;
     $("#market-model-options").hidden = true;
     $("#market-model").value = marketSettings.model;
@@ -3325,7 +3578,76 @@
     await Store.set("projectSeenAt", projectSeenAt);
   }
 
+  function projectFolderUrl(directory, project) {
+    if (!project || /[\\/:]/.test(project) || /^\.{1,2}$/.test(project)) return "";
+    const path = directory.trim().replace(/\\/g, "/");
+    if (!path.startsWith("/") && !/^[a-z]:\//i.test(path)) return "";
+    const parts = path.replace(/\/+$/, "").split("/");
+    const encoded = parts.map((part, i) => i === 0 && /^[a-z]:$/i.test(part) ? part : encodeURIComponent(part));
+    const prefix = path.startsWith("//") ? "file:" : path.startsWith("/") ? "file://" : "file:///";
+    return prefix + encoded.join("/") + "/" + encodeURIComponent(project) + "/";
+  }
+
+  function bindProjectMenu() {
+    const grid = $("#desk-grid");
+    const menu = $("#desk-project-menu");
+    let project;
+    function open(button, x, y) {
+      project = button.dataset.project;
+      menu.hidden = false;
+      menu.style.left = Math.max(0, Math.min(x, innerWidth - menu.offsetWidth)) + "px";
+      menu.style.top = Math.max(0, Math.min(y, innerHeight - menu.offsetHeight)) + "px";
+      $("#desk-open-folder").focus();
+    }
+    grid.addEventListener("contextmenu", event => {
+      const button = event.target.closest("button[data-project]");
+      if (!button) return;
+      event.preventDefault();
+      const bounds = button.getBoundingClientRect();
+      open(button, event.clientX || bounds.left, event.clientY || bounds.bottom);
+    });
+    grid.addEventListener("keydown", event => {
+      const button = event.target.closest("button[data-project]");
+      if (button && (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10"))) {
+        event.preventDefault();
+        const bounds = button.getBoundingClientRect();
+        open(button, bounds.left, bounds.bottom);
+      }
+    });
+    document.addEventListener("pointerdown", event => {
+      if (!menu.contains(event.target)) menu.hidden = true;
+    });
+    menu.addEventListener("focusout", event => {
+      if (!menu.contains(event.relatedTarget)) menu.hidden = true;
+    });
+    menu.addEventListener("keydown", event => {
+      if (event.key === "Escape") {
+        event.stopPropagation();
+        menu.hidden = true;
+        [...grid.children].find(button => button.dataset.project === project)?.focus();
+      }
+    });
+    $("#desk-open-folder").addEventListener("click", async () => {
+      menu.hidden = true;
+      const url = projectFolderUrl(settings.directory || "", project);
+      if (!url) { toast("مسیر کامل پوشهٔ پروژه‌ها را در تنظیمات بررسی کنید."); return; }
+      try {
+        if (globalThis.chrome?.tabs) await chrome.tabs.create({url});
+        else window.open(url, "_blank", "noopener");
+      } catch { toast("مرورگر اجازهٔ باز کردن پوشهٔ محلی را نداد."); }
+    });
+    $("#desk-filter-project").addEventListener("click", async () => {
+      menu.hidden = true;
+      selectedProjects.clear();
+      selectedProjects.add(project);
+      statusFilter = priorityFilter = "all";
+      setDesktop(false);
+      await Promise.all([Store.set("desktopMode", false), applyProjectFilter([project])]);
+    });
+  }
+
   function bindEvents() {
+    bindProjectMenu();
     $("#desk-switch").addEventListener("click", () => {
       const active = $("#desktop").hidden;
       setDesktop(active);
@@ -3463,6 +3785,15 @@
       } finally { button.disabled = false; }
     });
     $("#market-status").addEventListener("click", checkMarketAccess);
+    $("#meeting-form").noValidate = true;
+    $("#meeting-url").addEventListener("input", event => event.target.setCustomValidity(""));
+    $("#meeting-form").addEventListener("submit", event => {
+      event.preventDefault();
+      const url = meetingAddress();
+      if (url) window.open(url, "_blank", "noopener,noreferrer");
+    });
+    $("#save-meeting").addEventListener("click", saveMeeting);
+    $("#full-calendar").addEventListener("click", () => $("#today-label").click());
     const picker = $("#assistant-picker");
     picker.addEventListener("change", event => {
       const market = event.target.value === "market";
@@ -3495,6 +3826,11 @@
       }
     });
     $("#stop-btn").addEventListener("click", stopAnswer);
+    $("#chat-input").addEventListener("input", () => {
+      clearTimeout(draftTimer);
+      draftTimer = setTimeout(() => persistTab(), 200);
+    });
+    window.addEventListener("pagehide", () => { if (draftTimer) persistTab(); });
     $("#new-session-btn").addEventListener("click", newSession);
     $("#clear-chat-btn").addEventListener("click", clearChat);
     $("#add-task-mode-btn").addEventListener("click", () => {
@@ -3534,15 +3870,16 @@
     $("#hcal-prev")?.addEventListener("click", () => shiftHomeMonth(-1));
     $("#hcal-next")?.addEventListener("click", () => shiftHomeMonth(1));
     $("#hcal-today")?.addEventListener("click", () => {
+      meetingDay = Jalali.dateKey(new Date());
       homeCalStart = Jalali.monthStartOf(new Date());
       renderHomeCalendar();
     });
-    $("#quick-add")?.addEventListener("submit", (event) => {
+    $("#quick-add")?.addEventListener("submit", async (event) => {
       event.preventDefault();
       const input = $("#quick-add-input");
       const text = input.value.trim();
       if (!text) return;
-      tasks.push({
+      const task = {
         id: uid("task"),
         title: text.split("\n")[0].trim().slice(0, 160),
         note: "",
@@ -3552,9 +3889,32 @@
         done: false,
         source: "quick",
         created: Date.now(),
-      });
+      };
+      tasks.push(task);
       input.value = "";
-      saveTasks();
+      try {
+        await saveTasks();
+      } catch {
+        tasks = tasks.filter(item => item.id !== task.id);
+        if (!input.value) input.value = text;
+        toast("ثبت یادداشت انجام نشد؛ دوباره تلاش کنید.");
+        return;
+      }
+      const edit = document.createElement("button");
+      edit.type = "button";
+      edit.className = "link-btn quick-edit";
+      edit.textContent = "ویرایش «" + task.title + "»";
+      edit.title = edit.textContent;
+      const expiry = setTimeout(() => edit.remove(), 60000);
+      edit.addEventListener("click", () => {
+        clearTimeout(expiry);
+        edit.remove();
+        const saved = tasks.find(item => item.id === task.id);
+        if (!saved) { toast("این مورد حذف شده است."); return; }
+        showView("tasks");
+        openTaskForm(saved);
+      });
+      $("#quick-edits").prepend(edit);
       toast("به فهرست موارد اضافه شد.");
       logActivity("تسک سریع از صفحه اصلی افزوده شد.");
     });
@@ -3604,6 +3964,7 @@
       };
       await Store.set("marketSettings", nextMarketSettings);
       marketSettings = nextMarketSettings;
+      await Borna.save();
       checkMarketAccess();
       const previousModel = settings.model || "";
       const nextSettings = { ...readSettingsForm(), avatarPos: settings.avatarPos };
@@ -3650,6 +4011,7 @@
   }
 
   async function init() {
+    meetings = await Store.get("meetings", []);
     marketSettings = { ...marketDefaults, ...await Store.get("marketSettings", {}) };
     const storedSettings = await Store.get("settings", {});
     settings = { ...DEFAULT_SETTINGS, ...storedSettings, baseUrl: normalizeBaseUrl(storedSettings.baseUrl) };
@@ -3665,8 +4027,18 @@
     applyTheme(settings.theme);
     modelLimited = (await Store.get(modelLimitStorageKey, null)) === modelLimitScope(settings);
     tasks = await Store.get("tasks", initialTasks());
-    chat = await Store.get("chat", []);
-    sessionID = await Store.get("sessionID", "");
+    const tabState = await navigator.locks.request("chatTabs", async () => {
+      const existing = await Store.get("chatTabs", null);
+      if (existing?.tabs?.length) return existing;
+      const tab = blankChatTab();
+      tab.messages = await Store.get("chat", []);
+      tab.sessionID = await Store.get("sessionID", "");
+      const initial = {tabs:[tab], active:tab.id};
+      await Store.set("chatTabs", initial);
+      return initial;
+    });
+    chatTabs = tabState.tabs;
+    activateTab(chatTabs.find(tab => tab.id === tabState.active) || chatTabs[0]);
     chatMaximized = await Store.get("chatPanelMaximized", false);
     calendarMaximized = await Store.get("calendarMaximized", false);
     healthState = await Store.get("shortcutHealth", {});
@@ -3689,6 +4061,7 @@
     setDesktop(await Store.get("desktopMode", false));
     bindEvents();
     bindAvatar();
+    await Borna.init(logActivity, toast);
     showView("home");
     renderTasks();
     renderChat();

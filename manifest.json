@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "دستیار هوشمند تب جدید",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "صفحه تب جدیدی که مهمترین مسائل شما را یادآوری میکند و امکان پرسش مستقیم از OpenCode را فراهم میکند.",
   "chrome_url_overrides": {
     "newtab": "newtab.html"
@@ -13,6 +13,10 @@
     "http://localhost/*",
     "http://127.0.0.1/*",
     "https://services.irangpu.com/*"
+  ],
+  "background": { "service_worker": "js/borna-worker.js" },
+  "optional_host_permissions": [
+    "http://borna.wan.local/*"
   ],
   "icons": {
     "16": "icons/icon16.png",
