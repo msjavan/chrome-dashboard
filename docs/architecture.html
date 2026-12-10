@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>معماری سیستم — دستیار هوشمند تب جدید</title>
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<header class="doc-head">
+  <div class="wrap">
+    <h1>معماری سیستم</h1>
+    <p>دستیار هوشمند تب جدید · نمای لایهای، جریانهای داده و تصمیمات معماری</p>
+  </div>
+</header>
+<nav class="doc-nav">
+  <div class="wrap">
+    <a href="index.html">خانه</a>
+    <a href="architecture.html" aria-current="page">معماری</a>
+    <a href="engineering.html">مهندسی نرمافزار</a>
+    <a href="reference.html">مرجع فنی</a>
+    <a href="changelog.html">گزارش تغییرات</a>
+  </div>
+</nav>
+<main class="wrap">
+
+<h2>۱. نمای کلی لایها</h2>
+<p>سیستم یک <b>کلاینت سنگین در مرورگر</b> است (Smart Client): تمام منطق نمایش، هماهنگی و زبانهای دامنهای در افزونه زندگی میکنند و سه سرویس بیرونی فقط «موتور»های بدون وضعیتِ نسبتاً ساده هستند.</p>
+
+<div class="layer">
+  <div class="layer-title">۱) لایهٔ نمایش — newtab.html + styles.css (+ calendar.html + borna-access.html)</div>
+  <div class="boxes">
+    <div class="box"><b>نماها (View)</b>home / dashboard / tasks / desktop — با <code>showView()</code> سوییچ میشوند و در <code>&lt;main&gt;</code> جایگزین یکدیگرند.</div>
+    <div class="box"><b>اجزای شناور</b>آواتار چت (قابل درگ)، پنجرهٔ تقویم (iframe)، پنجرهٔ گزارش فعالیتها، منوی پروژهها، فرم تنظیمات، status bar.</div>
+    <div class="box"><b>قالب</b>تمهای ۶گانه با <code>data-theme</code>، پسزمینهٔ زمانهٔ روز با <code>data-daypart</code>، wallpaper نمای دسکتاپ.</div>
+  </div>
+</div>
+<div class="arrow">رویدادها ⇩ / رندر ⇧</div>
+<div class="layer">
+  <div class="layer-title">۲) لایهٔ هماهنگی و دامنه — js/app.js</div>
+  <div class="boxes">
+    <div class="box"><b>گفتگو</b>انتخاب دستیار (عمومی/بازارگاه)، تبهای گفتگو، حالت تسک، polling پاسخ، قطع/توقف.</div>
+    <div class="box"><b>اسکن پروژهها</b>کش TTL، انتخاب پوشهها، تحلیل هر پوشه، ادغام صلیبی، تولید مهارت.</div>
+    <div class="box"><b>کارتابل ورودی</b>تشخیص پروژهٔ اسناد <code>00-inbox</code>، جابهجایی با <code>mv</code>، تسکهای مرتبط.</div>
+    <div class="box"><b>مصرف داده</b>فیلترها، تاریخچهٔ اسکن (۴۸س)، لاگ فعالیت، سلامت میانبرها.</div>
+    <div class="box"><b>تقویم/زمان</b>Jalali مشترک، انتخابگر سررسید، جلسات Nexus.</div>
+  </div>
+</div>
+<div class="arrow">gateway‌های خروجی ⇩</div>
+<div class="layer">
+  <div class="layer-title">۳) لایهٔ دروازه‌ها (Gateways)</div>
+  <div class="boxes">
+    <div class="box"><b>opencode.js</b>REST سرور OpenCode؛ Basic Auth؛ polling <code>waitForReply</code>؛ <code>excludeIds</code> برای تفکیک پیامها؛ تشخیص خطای محدودیت مدل.</div>
+    <div class="box"><b>chatOneFetch (داخل app.js)</b>Bearer key؛ استریم ندارد و یکجا پاسخ میگیرد؛ خطاها ناشناسسازی میشوند (کلید حذف میشود).</div>
+    <div class="box"><b>borna-worker.js</b>Service Worker؛ فقط دو مسیر ثابت <code>/status</code> و <code>/login</code>؛ فراخوان فقط صفحهٔ newtab افزونه.</div>
+    <div class="box"><b>storage.js</b>پوشش ذخیرهسازی؛ در محیط تست به localStorage برمیگردد.</div>
+  </div>
+</div>
+<div class="arrow">HTTP ⇩</div>
+<div class="layer">
+  <div class="layer-title">۴) سرویسهای بیرونی</div>
+  <div class="boxes">
+    <div class="box"><b>OpenCode V2</b>جلسه/agent/model + ابزار فایل و shell؛ محرک همهٔ عملیات مدلِ دارای ابزار.</div>
+    <div class="box"><b>ChatOne</b>API دستیارهای بازارگاه؛ بدون ابزار؛ برای پرسشهای تخصصی.</div>
+    <div class="box"><b>پورتال برنا</b>هاتاسپات MikroTik؛ فقط HTML فرم ورود.</div>
+    <div class="box"><b>میانبرهای کاربر</b>هر URLی که کاربر تعریف کند؛ سلامت با fetch <code>no-cors</code>.</div>
+  </div>
+</div>
+
+<div class="card note">
+  <b>چرا این شکست خوب است؟</b>
+  <ul>
+    <li><b>آفلاین-اول:</b> هستهٔ تسک/تقویم/گزارش کاملاً محلی است؛ قطع سرویسها فقط دکمههای هوشمند را کم میکند.</li>
+    <li><b>مرزبندی امنیتی روشن:</b> هر سرویس یک دروازهٔ مجزا دارد؛ service worker برنا فقط مسیرهای ثابت را میپذیرد.</li>
+    <li><b>قابلیت تست:</b> هر دروازه قابل جایگزینی با mock است (ابزار <code>tools/mock-opencode.js</code>).</li>
+  </ul>
+</div>
+
+<h2>۲. اجزای کلیدی و مسئولیتها</h2>
+<table>
+  <tr><th>جزء</th><th>مسئولیت</th><th>وابستگیهای اصلی</th></tr>
+  <tr><td><code>app.js — Views</code></td><td>سوییچ نماها (home/dashboard/tasks/desktop)، رندر داشبورد، صفحهٔ اصلی زمانبند</td><td>tasks, meetings, Jalali</td></tr>
+  <tr><td><code>app.js — Chat</code></td><td>دو موتور گفتگو، تبها، حالت تسک، تشخیص درخواست ساخت تسک از دل گفتگو</td><td>opencode.js، chatOneFetch، Store(chatTabs/chat)</td></tr>
+  <tr><td><code>app.js — Scan</code></td><td>کشف پوشهها، پرامپت هر پوشه، کش <code>scanTimes</code>، رکوردهای <code>scanHistory</code></td><td>opencode.js (fs/list، prompt، model)</td></tr>
+  <tr><td><code>app.js — Inbox</code></td><td>جابهجایی اسناد کارتابل با agent دارای مجوز جلسهای + ساخت تسک</td><td>opencode.js (createSession با permissions)</td></tr>
+  <tr><td><code>app.js — Skills</code></td><td>نوشتن <code>SKILL.md</code> با نشانگر مالکیت و بازخوانی برای محافظت از مهارتهای دستی</td><td>fs/write، fs/read، projectSkillIds</td></tr>
+  <tr><td><code>borna.js</code></td><td>چرخهٔ پایش/ورود برنا، backoff ۵ دقیقه، قفل <code>navigator.locks</code> و نگهبان generation</td><td>borna-worker.js، permissions API</td></tr>
+  <tr><td><code>calendar.js/jalali.js</code></td><td>تبدیل و رندر تقویم جلالی (بر پایهٔ Intl تقویم persian)؛ سازگار با iframe و تب مستقل</td><td>Store(tasks)</td></tr>
+</table>
+
+<h2>۳. جریانهای دادهٔ اصلی</h2>
+
+<h3>۳.۱. پرسش از دستیار عمومی (OpenCode)</h3>
+<pre>کاربر → sendQuestion()
+  ├─ ensureSession(model) → POST /api/session
+  ├─ prompt(fullPrompt) → POST /api/session/{id}/prompt
+  ├─ حلقهٔ waitForReply (poll هر ۸۰۰ms):
+  │    GET /api/session/{id}/message?limit=30&order=desc
+  │    ├─ excludeIds: پیامهای قبلی همان جلسه
+  │    ├─ time.completed <= now  → پاسخ نهایی
+  │    └─ خطای پیام → پرتاب خطای ساختاریافته
+  ├─ پایش مجوز (هر ۳s): GET /api/session/{id}/permission
+  │    └─ اگر pending → اطلاعرسانی به کاربر (محل تأیید: TUI/دسکتاپ/وب)
+  └─ ثبت پیام در chatTabs فعال + لاگ فعالیت</pre>
+<p><b>تفکیک پیامها:</b> برای اسکنِ چندپروژه‌ای در یک جلسه، شناسهٔ پیامهای پاسخدادهشده در <code>processedIds</code> نگهداری میشود تا پاسخ پوشهٔ قبلی برای پوشهٔ بعدی برگردانده نشود.</p>
+
+<h3>۳.۲. پرسش از دستیار بازارگاه (ChatOne)</h3>
+<pre>sendMarketQuestion(question)
+  ├─ بررسی کامل بودن apiKey/assistantId/model
+  ├─ بازسازی history: فقط پیامهای همان دستیار/همان assistantId از chat
+  ├─ POST /v1/assistants/{id}/completions {model, messages}
+  ├─ پاسخ: data.choices[0].message.content
+  └─ متادیتای پیام {assistant:"market", marketId} برای جداسازی</pre>
+<div class="card tip">دستیار بازارگاه ابزار ندارد؛ برای «عمل» همیشه از موتور OpenCode استفاده میشود. انتخاب دستیار در هر تب گفتگو جداگانه ذخیره میشود.</div>
+
+<h3>۳.۳. اسکن پروژهها</h3>
+<pre>scanProjects(force)
+  ├─ discoverFolders → GET /api/fs/list (فهرست همهٔ پوشهها؛ 00-inbox حذف)
+  ├─ فیلتر انتخاب کاربر + کش TTL (scanTimes)؛ قدیمیترینها اول
+  ├─ برای هر پوشهٔ سررسید:
+  │    createSession(agent=explore فقطخواندنی)
+  │    prompt(تحلیل یک پوشه) → پاسخ JSON
+  │    normalize → urgent/steps/summary
+  ├─ پس از همهٔ پوشهها:
+  │    ├─ ساخت تسک (سقف ۳ در پوشه؛ بدون حذف موارد قبلی)
+  │    ├─ compareProjectIssues → ادغام موارد مرتبط بین پروژهها (یک فراخوان مدل)
+  │    └─ applySkills → نوشتن SKILL.md هر پروژه + reload مهارتها
+  └─ رکورد scanHistory (عنوان اطلاعاتی + جزئیات؛ نگهداری ۴۸ ساعت)</pre>
+
+<h3>۳.۴. کارتابل ورودی (00-inbox)</h3>
+<pre>scanInbox()
+  ├─ GET /api/fs/list?path=00-inbox → اگر خالی، پایان
+  ├─ createSession(agent=build, permissions=[read/glob/grep/bash/edit/external allow])
+  ├─ prompt: برای هر سند، پروژهٔ مقصد را تشخیص بده و با mv منتقل کن؛ خروجی JSON
+  ├─ JSON → moves / tasks
+  ├─ GET /api/fs/list مجدد → اسناد برجامانده
+  └─ تسکهای پیشنهادی + گزارش + رکورد تاریخچه</pre>
+<div class="card danger"><b>تنها عملیات نوشتن فایل توسط مدل همین جاست.</b> مجوزها فقط برای همان جلسه اعطا میشوند و پرامپت صریحاً به <code>mv</code> و عدم ایجاد/حذف محدود است. نوشتن مهارتها توسط خود افزونه انجام میشود (نه مدل).</div>
+
+<h3>۳.۵. پایش پورتال برنا</h3>
+<pre>borna.js (صفحه) ⇄ chrome.runtime.sendMessage ⇄ borna-worker.js ⇄ http://borna.wan.local
+حالتها:
+  unknown → بررسی /status (DOM) → online (لینک logout) | login (فرم MikroTik) | unknown
+  login  → POST /login (worker، credentials include، backoff ۵ دقیقه)
+محرکها: باز شدن تب، online، visibilitychange، هر ۶۰ ثانیه، تغییر تنظیمات
+همروندی: navigator.locks("borna-portal-login") + نگهبان generation برای بطلان اجرای قدیمی</pre>
+<div class="card note">دلیل Service Worker: کوکیهای پورتال فقط در بافت افزونه با <code>credentials:"include"</code> پایدارند و صفحهٔ تب جدید هر بار از نو ساخته میشود؛ worker میزبان پایدار درخواستهاست و <b>allowlist</b> دو مسیر ثابت را اعمال میکند.</div>
+
+<h3>۳.۶. سلامت میانبرها</h3>
+<pre>هر ۲ دقیقه یا در بارگذاری:
+  برای هر میانبر خارجی → fetch(url, {mode:"no-cors", timeout:6s})
+  up: پاسخی رسید (هر status) · down: خطای شبکه/DNS/تایماوت
+  کش در shortcutHealth (TTL ۲ دقیقه) → رندر چراغ روی آیتم</pre>
+
+<h3>۳.۷. مدیر فایل هوشمند (AI)</h3>
+<pre>right-click پروژه → desk-manage-files → openFileManager(project)
+  ├─ fmNavigate("") → GET /api/fs/list?path=&lt;project&gt;
+  ├─ فهرست فایلها/پوشهها با آیکن فرمت و breadcrumb قابل کلیک
+  ├─ کاربر فایل را انتخاب میکند → fmSelectFile(entry)
+  ├─ عملیات AI (۴ گزینه):
+  │    ├─ خلاصه: agent=explore → prompt(فایل را بخوان و خلاصه بده)
+  │    ├─ تبدیل: agent=explore → prompt(به فرمت X تبدیل کن) → JSON → نوشتن فایل
+  │    ├─ سوال:  agent=explore → prompt(فایل را بخوان و به این سوال پاسخ بده)
+  │    └─ سازماندهی: agent=explore → prompt(ساختار را بررسی و پیشنهاد بده)
+  ├─ نتیجه → پنل نتیجه (Markdown + کپی + ثبت بهعنوان تسک)
+  └─ پس از بستن: DELETE /api/session/{id} (پاکسازی)</pre>
+<div class="card note">
+  <b>نرمالسازی مسیر:</b> سرور ویندوزی مسیرها را با بکاسلش (<code>\</code>) برمیگرداند؛ تابع <code>fmNormalize()</code> همهٔ مسیرها را به اسلش (<code>/</code>) تبدیل و پیشوند پروژه را حذف میکند. بدون این، ناوبری پوشههای تودرتو خطای «Directory not found» میدهد.
+</div>
+<div class="card note">
+  <b>مدیریت جلسه:</b> یک session با agent=explore برای تمام عملیات این پنل ساخته میشود (نه هر عملیات جدا)؛ پس از بستن مدیر فایل حذف میشود. <code>fmProcessedIds</code> از دوبارهخوانی پاسخها جلوگیری میکند.
+</div>
+
+<h2>۴. ماشینهای وضعیت</h2>
+<h3>۴.۱. اتصال به OpenCode</h3>
+<table>
+  <tr><th>حالت</th><th>شرط</th><th>نمایش</th></tr>
+  <tr><td>checking</td><td>درخواست <code>/api/info</code> در جریان</td><td>چراغ زرد چشمکزن</td></tr>
+  <tr><td>online</td><td>پاسخ موفق</td><td>«نقطه اتصال امن برقرار است (مدل)»</td></tr>
+  <tr><td>limited</td><td>خطای سهمیه/محدودیت مدل تشخیص داده شد</td><td>«مدل به محدودیت رسید»</td></tr>
+  <tr><td>offline</td><td>شبکه/احراز ناکام</td><td>«سرور در دسترس نیست»</td></tr>
+</table>
+<h3>۴.۲. عملیات طولانی (اسکن/کارتابل)</h3>
+<table>
+  <tr><th>حالت</th><th>رفتار UI</th></tr>
+  <tr><td>idle</td><td>دکمهٔ شروع</td></tr>
+  <tr><td>running</td><td>همان دکمهٔ دووضعیتی «⏹ توقف» + نوار پیشرفت (هر پوشه یک قدم)</td></tr>
+  <tr><td>stopping</td><td>AbortController + POST interrupt جلسه؛ کش پوشههای تمامشده حفظ میشود</td></tr>
+  <tr><td>done/error</td><td>toast + رکورد تاریخچه + لاگ فعالیت</td></tr>
+</table>
+<h3>۴.۳. پورتال برنا</h3>
+<p><code>disabled → permissionNeeded? → checking → (online | login→logging-in→online|failed | unknown) </code> — همراه backoff و قفل تک-اجرایی.</p>
+
+<h2>۵. تصمیمات معماری کلیدی (ADR خلاصه)</h2>
+<table>
+  <tr><th>#</th><th>تصمیم</th><th>علت</th><th>ملاحظهها/بدهی</th></tr>
+  <tr><td>۱</td><td>گفتگوی OpenCode با polling پیامها (نه SSE)</td><td>سادگی در صفحهٔ تب جدید + پرهیز از اتصال ماندگار</td><td>تأخیر تا ۸۰۰ms؛ برای استریم زنده میتوان بعداً <code>/api/event</code> اضافه کرد</td></tr>
+  <tr><td>۲</td><td>اسکن = یک درخواست مدل به ازای هر پوشه</td><td>پیشرفت واقعی، ایزوله بودن خطاها، کش دقیق پوشهای</td><td>هزینهٔ N فراخوانی؛ سقف با تنظیم و انتخاب پوشهها کنترل میشود</td></tr>
+  <tr><td>۳</td><td>نوشتن مهارتها توسط افزونه (نه مدل)</td><td>غیرقابلخطا، بدون مجوز نوشتن برای agent</td><td>وابستگی به endpoint آزمایشی <code>fs/write</code></td></tr>
+  <tr><td>۴</td><td>برنا از Service Worker با allowlist ثابت</td><td>کوکی پایدار + کوچکترین سطح دسترسی</td><td>افزودن مسیر جدید نیازمند تغییر worker است (عمداً)</td></tr>
+  <tr><td>۵</td><td>دستیار بازارگاه موازی با OpenCode</td><td>جدا کردن «پرسش تخصصی بدون ابزار» از «عمل با ابزار»</td><td>دو مسیر خطا/توقف جدا؛ پیامها با متادیتا تفکیک میشوند</td></tr>
+  <tr><td>۶</td><td>حریم خصوصی بهصورت پیشفرض (نمای home)</td><td>نیاز واقعی «تب جدید جلوی دیگران»</td><td>داشبورد/فهرست فقط با اقدام کاربر</td></tr>
+  <tr><td>۷</td><td>تقویم جلالی بر پایهٔ Intl مرورگر</td><td>بدون الگوریتم تبدیل دستی و بدون وابستگی خارجی</td><td>وابسته به پشتیبانی ICU کروم (کاملاً پایدار)</td></tr>
+  <tr><td>۸</td><td>تاریخچهٔ اسکن ۴۸ ساعته در storage</td><td>تعادل حافظه/کارایی برای گزارشهای عملیاتی</td><td>سقف ایمنی ۵۰ رکورد</td></tr>
+  <tr><td>۹</td><td>مدیر فایل با session مستقیم (explore agent) نه از طریق مدل چت</td><td>تمرکز بر عملیات فایل مشخص و پرهیز از قطع کردن گفتگوی جاری کاربر</td><td>جلسهٔ موقت؛ پس از بستن حذف میشود</td></tr>
+  <tr><td>۱۰</td><td>مسیرها با <code>fmNormalize()</code> نرمالسازی میشوند (backslash→slash)</td><td>سازگاری ویندوز/سرور/کد — حذف باگ تودرتو</td><td>بکاسلش در همهٔ API پاسخهای ویندوزی ثابت است</td></tr>
+</table>
+
+<h2>۶. نقشهٔ استقرار</h2>
+<ul>
+  <li><b>مرورگر:</b> Chrome/Edge بر پایهٔ Chromium ≥ ۱۱۶ (AbortSignal.any، Web Locks، Intl persian).</li>
+  <li><b>سرور OpenCode:</b> نسخهٔ V2؛ محلی یا مشترک؛ احراز Basic با نام کاربری <code>opencode</code> و رمز سرویس (برای وب: pairing).</li>
+  <li><b>ChatOne:</b> کلید API در تنظیمات ذخیره و فقط در هدر Authorization ارسال میشود.</li>
+  <li><b>برنا:</b> دامنهٔ <code>borna.wan.local</code> از طریق optional permission؛ صفحهٔ <code>borna-access.html</code> جریان اعطا را هدایت میکند.</li>
+  <li><b>دسترسی فایل سیستم:</b> باز کردن پوشهٔ پروژه از نمای دسکتاپ با URL ساختگی <code>file://</code> (نیازمند فعال بودن «Allow access to file URLs»).</li>
+</ul>
+
+<section class="card">
+  <h2>۷. تحلیل CBI و بازبینی عامل</h2>
+  <p>تحلیل محلی CBI از متن مسائل و عنوان شاخص‌ها برای رتبه‌بندی ارتباط استفاده می‌کند. مسیر دستیار داده‌های بازبینی‌شده را در گروه‌های محدود به OpenCode محلی می‌فرستد. پاسخ مدل پیش از نمایش از نظر شناسهٔ مسئله و شاخص اعتبارسنجی می‌شود.</p>
+  <p>عامل در صفحهٔ باز افزونه مسائل را مرور می‌کند و برای هر تصمیم، یک درخواست بازبینی می‌سازد. تأیید پیشرفت مقدار شاخص را تغییر می‌دهد و رویداد را به مسئلهٔ شاهد پیوند می‌زند. تهیهٔ خروجی دستیار از اعلان شروع می‌شود و ذخیرهٔ HTML با اقدام کاربر انجام می‌شود.</p>
+</section>
+</main>
+</body>
+</html>

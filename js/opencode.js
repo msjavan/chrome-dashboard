@@ -70,6 +70,7 @@ const OpenCode = (() => {
         method,
         headers,
         body: rawBody !== undefined ? rawBody : body === undefined ? undefined : JSON.stringify(body),
+        redirect: settings?.rejectRedirects ? "error" : "follow",
         signal: controller.signal,
       });
     } catch (error) {

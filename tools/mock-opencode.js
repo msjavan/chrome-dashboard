@@ -165,7 +165,34 @@ const server = http.createServer(async (req, res) => {
         ],
       });
     }
-    return json(res, 200, { data: [{ path: `${target}/README.md`, type: "file" }] });
+    // شبیهسازی پوشههای تودرتو
+    const parts = target.split("/").filter(Boolean);
+    const last = parts[parts.length - 1] || target;
+    if (last === "js") {
+      return json(res, 200, {
+        data: [
+          { path: `${target}/app.js`, type: "file" },
+          { path: `${target}/opencode.js`, type: "file" },
+          { path: `${target}/borna.js`, type: "file" },
+          { path: `${target}/calendar.js`, type: "file" },
+        ],
+      });
+    }
+    if (last === "tools") {
+      return json(res, 200, {
+        data: [
+          { path: `${target}/mock-opencode.js`, type: "file" },
+          { path: `${target}/make_icons.py`, type: "file" },
+        ],
+      });
+    }
+    return json(res, 200, {
+      data: [
+        { path: `${target}/README.md`, type: "file" },
+        { path: `${target}/js`, type: "directory" },
+        { path: `${target}/tools`, type: "directory" },
+      ],
+    });
   }
 
   if (req.method === "POST" && path === "/api/experimental/fs/write") {

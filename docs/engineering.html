@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مهندسی نرمافزار — دستیار هوشمند تب جدید</title>
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<header class="doc-head">
+  <div class="wrap">
+    <h1>مستندات مهندسی نرمافزار</h1>
+    <p>ساختار کد، قراردادهای داده، مدیریت خطا و همروندی، امنیت، تست و بدهی فنی</p>
+  </div>
+</header>
+<nav class="doc-nav">
+  <div class="wrap">
+    <a href="index.html">خانه</a>
+    <a href="architecture.html">معماری</a>
+    <a href="engineering.html" aria-current="page">مهندسی نرمافزار</a>
+    <a href="reference.html">مرجع فنی</a>
+    <a href="changelog.html">گزارش تغییرات</a>
+  </div>
+</nav>
+<main class="wrap">
+
+<h2>۱. ساختار کد و ماژولها</h2>
+<pre>Addon/
+├─ manifest.json          MV3 · v1.0.1 · newtab override + service worker برنا
+├─ newtab.html            نمای اصلی: home / dashboard / tasks / desktop + پنلها و مودالها
+├─ calendar.html          صفحهٔ تقویم (پنجرهٔ درونصفحه + تب مستقل)
+├─ borna-access.html      صفحهٔ اعطای مجوز دامنهٔ برنا
+├─ styles.css             تمها، layout، اجزا (~۴۴KB)
+├─ calendar.css           استایل تقویم
+├─ js/
+│  ├─ storage.js          پوشش chrome.storage + DEFAULT_SETTINGS
+│  ├─ jalali.js           تبدیل تاریخ جلالی (Intl) — مشترک تقویم و app
+│  ├─ opencode.js         کلاینت REST سرور OpenCode (فقط این فایل سرور را میشناسد)
+│  ├─ app.js              منطق اصلی (~۴.۲k خط) — تنها IIFE با DOM
+│  ├─ calendar.js         رندر تقویم کامل
+│  ├─ borna.js            پایش/ورود پورتال برنا (سمت صفحه)
+│  ├─ borna-worker.js     Service Worker: پروکسی ثابت /status و /login
+│  ├─ borna-access.js     منطق صفحهٔ مجوز
+│  └─ calendar.js         رندر تقویم کامل
+├─ icons/                 آیکونهای PNG + wallpaperهای webp
+├─ Mobile/                طرح مفهومی نسخهٔ موبایل (README + ماکاپ PNG)
+├─ tools/
+│  ├─ mock-opencode.js    سرور شبیهساز برای تست (پورت/MOCK_DELAY)
+│  └─ make_icons.py       تولید آیکونها (Python/Pillow)
+├─ docs/                  همین مستندات
+└─ README.md              راهنمای کاربری</pre>
+
+<h3>۱.۱. اصول سازماندهی</h3>
+<ul>
+  <li><b>تفکیک درگاه/منطق:</b> هر سرویس بیرونی فقط از یک ماژول صحبت میکند (<code>opencode.js</code>، <code>chatOneFetch</code>، worker برنا)؛ تغییر نیازمند به یک ماژول محدود میماند.</li>
+  <li><b>رندر مشتق از داده:</b> توابع <code>renderX</code> از state درونماژول میسازند؛ هیچ HTML رندرشدهای در storage ذخیره نمیشود (بهجز خود پیامهای گفتگو).</li>
+  <li><b>idempotency در API:</b> ایجاد جلسه با <code>id</code> اختیاری امن برای retry؛ درpolling با <code>excludeIds</code> از دوبارخوانی پاسخها جلوگیری میشود.</li>
+  <li><b>فارسی/RTL-اول:</b> همهٔ رشتهها فارسی؛ برای گزینش متنهای لاتین داخل جملات فارسی از ایزولههای bidi (U+2066/2069) استفاده شده است.</li>
+</ul>
+
+<h2>۲. قراردادهای داده</h2>
+<h3>۲.۱. تسک</h3>
+<pre>{
+  id: "task_xxx",            // یکتا
+  title: string,             // ≤160
+  note: string,              // ≤1000
+  priority: "urgent"|"high"|"medium"|"low",
+  due: "YYYY-MM-DD"|"",      // میلادی در ذخیره، شمسی در UI
+  project: string,           // نام پوشهٔ پروژه یا ""
+  done: boolean,
+  source: "manual"|"auto"|"quick",   // دستی / از اسکن / افزودن سریع
+  created: number            // epoch ms — مبنای بج اعلان پروژه
+}</pre>
+<h3>۲.۲. پیام گفتگو</h3>
+<pre>{ role:"user"|"assistant"|"error", text:string,
+    assistant?:"market", marketId?:string, time:number }</pre>
+<p>پیامهای بازارگاه با <code>assistant:"market"</code> برچسب میخورند تا در بازسازی history و نمایش تفکیک شوند.</p>
+<h3>۲.۳. تب گفتگو</h3>
+<pre>{ id, messages:[], sessionID, draft, assistant:"general"|"market",
+    pendingTaskId, addTaskMode, processed:[messageIds], status }</pre>
+<p>هویت هر تب مستقل است؛ ذخیرهسازی تحت قفل <code>navigator.locks("chatTabs")</code> انجام میشود تا دو تب مرورگر داده را خراب نکنند.</p>
+<h3>۲.۴. رکورد تاریخچهٔ اسکن (۴۸ ساعت)</h3>
+<pre>{ kind:"scan"|"inbox", at:number,
+  title:"۷ آذر، ۱۰:۲۰ — اسکن ۴ پروژه · ۲ مورد جدید · ۳ مهارت …",
+  rows?:[ {folder, urgent[], duplicates[], steps[], skipped, postponed} ],
+  moves?:[...], newTasks?:[...], remaining?:[...] }</pre>
+<h3>۲.۵. مهارت تولیدشده (SKILL.md)</h3>
+<pre>---
+name / description / metadata:
+  opencode/autoinvoke: false     ← شلوغی فهرست مدل
+  generated-by: oc-newtab-assistant  ← نشانگر مالکیت
+---
+&lt;!-- oc-newtab-assistant:generated --&gt;
+وضعیت کلی · گامهای بعدی · آخرین بهروزرسانی</pre>
+<div class="card tip"><b>قاعدهٔ مالکیت:</b> فقط فایلهایی با این نشانگر بازنویسی میشوند (manifest <code>projectSkillIds</code> + بازخوانی فایل)؛ مهارتهای دستی کاربر مصوناند.</div>
+
+<h3>۲.۶. مدیر فایل — قراردادهای داده</h3>
+<h4>نرمالسازی مسیر (Windows)</h4>
+<pre>API پاسخ:    "Addon\\js\\app.js"  (بکاسلش)
+fmNormalize: "Addon/js/app.js"   (اسلش)
+fmRelativePath: "js/app.js"      (پیشوند پروژه حذف)
+fmFullPath:  "D:\\Documents\\MY_PROJECTS_1405\\Addon\\js\\app.js"</pre>
+<h4>حالت انتخاب فایل</h4>
+<pre>{ path: "js/app.js",          ← نسبی به پروژه
+  type: "file"|"directory" }</pre>
+<h4>جلسه</h4>
+<p>یک session با agent=<code>explore</code> برای کل عملیات پنل (خلاصه/تبدیل/سوال/سازماندهی). جلسه پس از بستن حذف میشود.</p>
+
+<h2>۳. مدیریت خطا، تایماوت و توقف</h2>
+<table>
+  <tr><th>سناریو</th><th>مکانیزم</th></tr>
+  <tr><td>قطع شبکه/سرور پایین</td><td>پیام فارسی سرراست + وضعیت offline روی نشانگر؛ دکمهٔ تلاش مجدد</td></tr>
+  <tr><td>درخواست آویزان</td><td><code>AbortController</code> در هر gateway؛ تایماوت ۶s (پینگ)، 15s (برنا/لیست)، 180–300s (پاسخ مدل)</td></tr>
+  <tr><td>مدل در حال اجرای ابزار و منتظر مجوز</td><td>پایش <code>GET /api/session/{id}/permission</code> هر ۳s → پیام «محل تأیید» (TUI/دسکتاپ/وب)</td></tr>
+  <tr><td>محدودیت/سهمیهٔ مدل</td><td>تشخیص ساختاریافتی خطا (<code>providerError</code>) + پرچم ماندگار <code>modelLimitWarning</code> تفکیکشده بر scope مدل</td></tr>
+  <tr><td>پاسخ غیرJSON مدل</td><td>fallbackهای چندلایه در <code>extractJsonValue</code> (object→array→خطبهخط) و پیام خطای قابل فهم</td></tr>
+  <tr><td>کلیک توقف عملیات</td><td>Abort + <code>POST interrupt</code> جلسه؛ کش پوشههای تمامشده حفظ میشود</td></tr>
+  <tr><td>مخفی شدن خطاها در UI</td><td>همهٔ رخدادها در <code>activityLog</code> (۲۵۰ رکورد) ثبت میشوند؛ خطاها toast + بنر + لاگ</td></tr>
+  <tr><td>نشت کلید در پیام خطا</td><td>ناشناسسازی در <code>chatOneFetch</code>: حذف کلید/Bearer/sk- از متن قبل از نمایش</td></tr>
+</table>
+
+<h2>۴. همروندی و سلامت اجرا</h2>
+<ul>
+  <li><b>نگهبانهای generation:</b> در برنا و اتصال، شمارهٔ نسخه هر اجرا با شروع دوباره افزایش مییابد؛ پاسخهای قدیمی دور ریخته میشوند.</li>
+  <li><b>Web Locks:</b> <code>"borna-portal-login"</code> برای تک-اجرایی ورود پورتال و <code>"chatTabs"</code> برای نوشتن وضعیت تبها (بین تبهای مرورگر).</li>
+  <li><b>جلوگیری از دوبارهکاری:</b> <code>busy</code> (گفتگو) و <code>scanning</code> (عملیات) بهعلاوهٔ دکمههای دووضعیتی؛ در حین اجرا دکمههای دیگر غیرفعال.</li>
+  <li><b>بنکینگ:</b> backoff ۵ دقیقه برای ورود برنا؛ TTL ۲ دقیقه برای پینگ میانبرها؛ TTL تنظیمپذیر برای اسکن پوشهها.</li>
+  <li><b>جریانهای ریز رندر:</b> هر رندر، وضعیت فوکوس/اسکرول/جزئیات باز را حفظ میکند (مثلاً <code>expandedNotes</code> در renderTasks).</li>
+</ul>
+
+<h2>۵. امنیت</h2>
+<table>
+  <tr><th>حوزه</th><th>سیاست</th></tr>
+  <tr><td>دسترسیهای شبکه</td><td>host permission فقط localhost/127.0.0.1 + <code>services.irangpu.com</code>؛ دامنهٔ برنا <b>اختیاری</b> و با رضایت صریح کاربر اعطا میشود.</td></tr>
+  <tr><td>Service Worker برنا</td><td>فقط دو مسیر ثابت؛ فراخوان باید خودِ newtab افزونه باشد (sender.id + sender.url بررسی میشود).</td></tr>
+  <tr><td>اسرار</td><td>رمز OpenCode، کلید ChatOne و اعتبار برنا فقط در <code>chrome.storage.local</code>؛ در هیچ URL/لاگی چاپ نمیشوند.</td></tr>
+  <tr><td>اجرا/نوشتن مدل</td><td>agent فقطخواندنی <code>explore</code> برای اسکن؛ مجوزهای نوشتن فقط برای جلسهٔ کارتابل و در پرامپت محدود به <code>mv</code>.</td></tr>
+  <tr><td>XSS</td><td>رندر همیشه با textContent/createElement؛ هیچ innerHTML از دادههای بیرونی ساخته نمیشود.</td></tr>
+  <tr><td>تابلوی مجوزها</td><td>هر عملیات پرخطر در گزارش فعالیتها ثبت میشود (جابهجایی اسناد، ورود برنا، تغییر تنظیمات حساس).</td></tr>
+</table>
+<div class="card danger"><b>بدهی امنیتی شناختهشده:</b> در نسخه‌های قدیمی (v1.0 و قبلتر) رمز سرویس OpenCode در <code>js/storage.js</code> هاردکد بود — در v1.1.0 رفع شد. هماکنون همهٔ اسرار از تنظیمات کاربر میآیند و فقط در <code>chrome.storage.local</code> میمانند. فقط شناسهٔ دستیار پیشفرض ChatOne هاردکد است (شناسهٔ عمومی، نه رمز).</div>
+
+<h2>۶. دسترسپذیری و تجربهٔ کاربری</h2>
+<ul>
+  <li>aria در اجزای کلیدی: <code>role="log"</code> برای چت، <code>aria-pressed</code> برای دکمههای دووضعیتی، <code>aria-expanded</code> برای پنجرهها، <code>aria-selected</code> برای تبها.</li>
+  <li>مدیریت فوکوس: بازگشت فوکوس به دکمهٔ محرک پس از بستن پنجره/منو؛ <code>focus-visible</code> با outline.</li>
+  <li>کیبورد: Escape برای بستن همه، Ctrl+1..9 برای میانبرها، Enter ارسال گفتگو، منوی زمینه با Shift+F10.</li>
+  <li>bidi: نامهای لاتین داخل متن فارسی با LRI/PDI ایزوله میشوند.</li>
+</ul>
+
+<h2>۷. استراتژی تست</h2>
+<table>
+  <tr><th>سطح</th><th>ابزار/روش</th><th>پوشش فعلی</th></tr>
+  <tr><td>Unit (سبک)</td><td><code>node --check</code> برای سینتکس + ارزیابی مستقیم توابع خالص (Jalali، slugify، parsing)</td><td>پایه</td></tr>
+  <tr><td>Integration</td><td><code>tools/mock-opencode.js</code>: جلسه/prompt/message/fs/model + <code>MOCK_DELAY</code> برای استریم و توقف</td><td>گفتگو، اسکن، کارتابل، کش، تاریخچه</td></tr>
+  <tr><td>E2E/UI</td><td>درایو مرورگر واقعی (کلیک/فیل/سکرینشات/کنسول) روی <code>file://</code> با fallback storage</td><td>دستی — نماها، آواتار، تقویم، فیلترها، تبها</td></tr>
+  <tr><td>دستی راهنما</td><td>چکلیست Reload + اسکن واقعی + کارتابل واقعی</td><td>قبل از هر انتشار</td></tr>
+</table>
+<div class="card note"><b>شکافهای تست:</b> (۱) تست خودکار برای worker برنا وجود ندارد — فقط بازبینی کد و اجرای دستی؛ (۲) polling پاسخ با تایمینگهای مختلف مدل پوشش داده نشده؛ (۳) پیوستهای CI/runners تنظیم نشدهاند.</div>
+
+<h2>۸. عملکرد</h2>
+<ul>
+  <li>بار اول صفحه سبک است؛ کارهای سنگین (فهرست مدلها، فهرست پوشهها، پینگها) غیرهمزمان و پلهای اجرا میشوند.</li>
+  <li>کشها: <code>scanTimes</code> (اسکن)، <code>shortcutHealth</code> (۲ دقیقه)، <code>chatTabs</code>، <code>projectSeenAt</code> (بج اعلانها).</li>
+  <li>حافظهٔ storage کنترلشده: لاگ ≤۲۵۰، تاریخچهٔ اسکن ≤۵۰ رکورد و ≤۴۸ ساعت.</li>
+  <li>رندر لیستها با <code>replaceChildren</code> و بدون layout thrash؛ تقویم iframe فقط هنگام باز شدن تازهسازی میشود.</li>
+</ul>
+
+<h2>۹. بدهی فنی و نقشهٔ راه پیشنهادی</h2>
+<table>
+  <tr><th>#</th><th>موضوع</th><th>پیشنهاد</th><th>اولویت</th></tr>
+  <tr><td>۱</td><td><code>app.js</code> تکپارچه (~۳.۷k خط)</td><td>شکست به ES Modules: chat / scan / inbox / desktop / borna-ui</td><td class="badge warn">متوسط</td></tr>
+  <tr><td>۲</td><td>polling بهجای استریم</td><td>گزینهٔ SSE روی <code>/api/event</code> برای چت طولانی</td><td class="badge">پایین</td></tr>
+  <tr><td>۳</td><td>endpoint آزمایشی <code>fs/write</code></td><td>ردیابی تغییرات API سرور در هر ارتقاء OpenCode</td><td class="badge warn">متوسط</td></tr>
+  <tr><td>۴</td><td><s>پیشفرض حاوی رمز</s> <span class="badge ok">رفع شد در v1.1.0</span></td><td>همهٔ اعتبارنامهها (رمز OpenCode، کلید ChatOne، رمز برنا) از فایل کد حذف و فقط در <code>chrome.storage.local</code> ذخیره میشوند. شناسهٔ دستیار پیشفرض ChatOne هاردکد است ولی رمز نیست — در صورت نیاز قابل تنظیم است.</td><td class="badge ok">بسته</td></tr>
+  <tr><td>۵</td><td>نبود تست خودکار CI</td><td>اجرای node --check + چند تست واحد در اسکریپت <code>tools/test.js</code></td><td class="badge warn">متوسط</td></tr>
+  <tr><td>۶</td><td>مهاجرتهای settings داخل init</td><td>جدول migration نسخهدار (v1→v2) برای افزودههای آینده</td><td class="badge">پایین</td></tr>
+  <tr><td>۷</td><td>i18n</td><td>استخراج رشتهها به فایل منابع برای پشتیبانی انگلیسی</td><td class="badge">پایین</td></tr>
+</table>
+
+<h2>۱۰. قراردادهای مشارکت</h2>
+<ul>
+  <li>فارسی، RTL و نیمفاصله در متنهای UI رعایت شود؛ برای متنهای لاتین داخل جمله از <code>bdiWrap</code> استفاده شود.</li>
+  <li>هر قابلیت جدید باید: (۱) وضعیت پیشفرض ایمن داشته باشد، (۲) در گزارش فعالیتها ثبت شود، (۳) بدون سرور هم صفحه را نشکند.</li>
+  <li>تغییر ساختار دادههای storage فقط با مهاجرت داخل <code>init</code> و سازگاری رو به عقب.</li>
+  <li>قبل از ارجاع: <code>node --check</code> روی همهٔ JS + یک بار <code>mock</code> برای مسیر گفتگو/اسکن.</li>
+</ul>
+
+<section class="card">
+  <h2>۱۱. بررسی گردشی نسخهٔ ۱٫۲٫۰</h2>
+  <ul>
+    <li>هدف OKR با مهلت شمسی بسازید، هدف پنجم را اضافه کنید و صفحه‌بندی و نمودار هر هدف را بررسی کنید.</li>
+    <li>تحلیل محلی CBI را اجرا کنید. نشان اثرگذاری باید هدف یا شاخص مربوط را باز و برجسته کند. برای تحلیل دستیار، انصراف، پاسخ ساختاریافته و خطای مدل را بررسی کنید.</li>
+    <li>عامل پیش‌نویس بسازید و شروع کنید. اعلان بازبینی در هر دو نما باید همان درخواست را نشان دهد. پس از تأیید پیشرفت، مقدار شاخص و پیوند مسئله در گزارش را بررسی کنید.</li>
+    <li>با OpenCode محلی خروجی تهیه و آن را از گزارش عامل باز کنید. فایل HTML ذخیره‌شده را بررسی کنید. محتوای مدل در فایل به‌صورت متن نمایش داده می‌شود.</li>
+    <li>عامل اجراشده را ویرایش کنید. کپی تازه باید پیش‌نویس باشد. مکث، ادامه و حذف عامل را هم بررسی کنید.</li>
+  </ul>
+</section>
+</main>
+</body>
+</html>

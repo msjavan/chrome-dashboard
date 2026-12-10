@@ -7,23 +7,22 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <div id="projects-menu" class="projects-menu">
-    <button id="toggle-projects-menu" class="icon-btn" type="button" aria-label="باز کردن نوار پروژه‌ها"
-            title="باز کردن نوار پروژه‌ها" aria-expanded="false" aria-controls="projects-panel">
-      <span class="hamburger-icon" aria-hidden="true"></span>
-    </button>
-    <aside id="projects-panel" class="projects-card" aria-labelledby="projects-heading" hidden>
-      <h2 id="projects-heading">پروژه‌ها</h2>
+  <dialog id="projects-panel" class="projects-card" aria-labelledby="projects-heading">
+      <header class="projects-panel-head">
+        <h2 id="projects-heading">پروژه‌ها</h2>
+        <button id="close-projects-panel" class="icon-btn" type="button" aria-label="بستن پنل پروژه‌ها">✕</button>
+      </header>
+      <input id="project-search" type="search" placeholder="جست‌وجوی پروژه…" aria-label="جست‌وجوی پروژه" autocomplete="off" autofocus>
       <p id="project-status" class="muted small" role="status">در حال دریافت فهرست پروژه‌ها…</p>
       <ul id="project-list" class="project-list" aria-labelledby="projects-heading"></ul>
+      <p id="project-search-empty" class="muted small" role="status" hidden>پروژه‌ای با این نام پیدا نشد.</p>
       <div class="project-actions">
         <button id="scan-projects-btn" class="primary-btn" type="button" disabled>بررسی پروژه‌ها</button>
         <button id="rescan-all-btn" class="ghost-btn" type="button" title="بررسی دوباره پروژه‌های انتخاب‌شده بدون کش" disabled>اسکن کامل</button>
         <button id="apply-project-filter" class="ghost-btn" type="button" disabled>اعمال فیلتر</button>
         <button id="clear-project-filter" class="ghost-btn" type="button" disabled>حذف فیلتر</button>
       </div>
-    </aside>
-  </div>
+  </dialog>
 
   <div class="page-frame">
   <div class="page">
@@ -34,10 +33,19 @@
       </button>
         <nav class="view-nav" aria-label="نمای صفحه">
           <button id="show-dashboard" type="button" class="ghost-btn" aria-controls="dashboard-view" aria-pressed="true">داشبورد</button>
+          <button id="toggle-projects-menu" class="ghost-btn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="projects-panel">پروژه‌ها<span id="project-filter-count"></span></button>
           <button id="show-task-list" type="button" class="ghost-btn" aria-controls="tasks-view" aria-pressed="false">فهرست موارد</button>
         </nav>
         <button id="inbox-scan-btn" class="ghost-btn small-btn" type="button" title="بررسی اسناد 00-inbox و سازماندهی آنها در پروژهها">📥 بررسی کارتابل ورودی</button>
       </div>
+
+      <form id="topbar-search-form" class="topbar-search" role="search">
+        <input id="task-search" type="text" maxlength="120" autocomplete="off" spellcheck="false"
+               placeholder="جستجو در پروژه‌ها، مسائل و توضیحات…"
+               aria-label="جستجوی پیشرفته در پروژه‌ها، مسائل و توضیحات" title="جستجوی پیشرفته (Ctrl+K)">
+        <button id="task-search-clear" class="icon-btn" type="button" aria-label="پاک کردن جستجو"
+                title="پاک کردن جستجو (Esc)" hidden>✕</button>
+      </form>
 
       <div class="topbar-actions">
         <button id="today-label" class="today-btn muted small" type="button" title="نمایش تقویم شمسی" aria-label="نمایش تقویم شمسی">—</button>
@@ -46,13 +54,13 @@
       </div>
     </header>
 
+    <div id="active-project-chips" class="active-project-chips" aria-label="فیلترهای فعال پروژه" role="group" hidden></div>
     <nav id="quick-launch" class="quick-launch" aria-label="میانبرهای پرکاربرد"></nav>
 
     <main class="layout">
       <section id="home-view" class="home-view" aria-labelledby="home-greeting" hidden>
         <div>
           <p id="home-greeting" class="home-greeting">سلام!</p>
-          <p id="home-datetime" class="home-datetime">—</p>
           <p id="home-counts" class="home-counts">—</p>
           <p id="home-focus" class="home-focus"></p>
           <form id="quick-add" class="quick-add">
@@ -60,7 +68,6 @@
             <button class="primary-btn" type="submit" title="افزودن به فهرست" aria-label="افزودن به فهرست">＋</button>
           </form>
           <div id="quick-edits" aria-live="polite"></div>
-          <div class="meeting-layout">
           <div id="home-calendar" class="home-calendar">
             <div class="hcal-head">
               <span id="hcal-title">—</span>
@@ -72,22 +79,12 @@
             </div>
             <div id="hcal-weekdays" class="hcal-weekdays"></div>
             <div id="hcal-grid" class="hcal-grid"></div>
-            <section class="day-meetings"><h3 id="meeting-day"></h3><div id="meeting-list"></div></section>
+            <section class="day-meetings">
+              <h3 id="meeting-day"></h3>
+              <div id="meeting-list"></div>
+              <button id="new-meeting" class="ghost-btn small-btn" type="button">＋ جلسه جدید</button>
+            </section>
             <button id="full-calendar" class="link-btn" type="button">تقویم کامل</button>
-          </div>
-          <form id="meeting-form" class="meeting-card">
-            <header><div><h2>ورود به جلسه</h2><label>پروژه <select id="meeting-project"><option value="">بدون پروژه</option></select></label></div>
-              <img src="icons/nexus-camera.webp" alt="" width="104" height="104"></header>
-            <label>نشانی جلسهٔ Nexus<input id="meeting-url" required dir="ltr" type="text" inputmode="url" placeholder="meet.haiocloud.com/r/…" autocomplete="off"></label>
-            <div id="meeting-schedule" hidden>
-              <label>عنوان جلسه<input id="meeting-name" maxlength="100"></label>
-              <label>ساعت<input type="time" id="meeting-time"></label>
-            </div>
-            <div class="meeting-actions">
-              <button type="submit" class="primary-btn">ورود به جلسه</button>
-              <button id="save-meeting" class="ghost-btn" type="button">ذخیره در تقویم</button>
-            </div>
-          </form>
           </div>
         </div>
       </section>
@@ -98,7 +95,7 @@
             <p id="summary-text" class="summary-sub muted">هنوز موردی ثبت نشده است</p>
           </div>
           <div class="progress-wrap">
-            <div class="progress-meta"><span>پیشرفت</span><span id="progress-label">۰٪</span></div>
+            <div class="progress-meta"><span id="progress-caption">پیشرفت</span><span id="progress-label">۰٪</span></div>
             <div class="progress-track"><div id="progress-bar" class="progress-bar"></div></div>
           </div>
         </div>
@@ -115,12 +112,17 @@
               <button id="dashboard-add-task" type="button" class="primary-btn small-btn">افزودن مورد</button>
             </div>
             <ul id="dashboard-focus" class="dashboard-list"></ul>
-            <p id="dashboard-focus-empty" class="muted small">مورد بازی برای پیگیری نیست.</p>
+            <p id="dashboard-focus-empty" class="muted small">موردی فوری یا مهم برای پیگیری نیست.</p>
           </section>
-          <section class="card" aria-labelledby="dashboard-projects-heading">
-            <div class="card-head"><h3 id="dashboard-projects-heading">پروژه‌های دارای موارد باز</h3></div>
-            <ul id="dashboard-projects" class="dashboard-list"></ul>
-            <p id="dashboard-projects-empty" class="muted small">پروژه‌ای با مورد باز ثبت نشده است.</p>
+          <section id="dashboard-okr" class="card okr-dashboard-card" aria-labelledby="dashboard-okr-title" hidden>
+            <div class="card-head">
+              <h3 id="dashboard-okr-title">🎯 تحقق اهداف (OKR)</h3>
+              <button id="dashboard-okr-open" class="link-btn" type="button">نمای کامل OKR</button>
+            </div>
+            <div class="okr-dashboard-body">
+              <div id="dashboard-okr-kpis" class="okr-dashboard-kpis"></div>
+            </div>
+            <p id="dashboard-okr-empty" class="muted small" hidden>هدفی ثبت نشده است — از نمای دسکتاپ → تب «🎯 اهداف (OKR)» شروع کنید.</p>
           </section>
         </div>
       </section>
@@ -131,7 +133,7 @@
             <p class="muted small">فهرست شخصی شما — مرتب شده بر اساس اولویت و سررسید</p>
           </div>
           <div class="head-actions">
-            <button id="merge-duplicates-btn" class="ghost-btn small-btn" type="button" title="شناسایی و ادغام موارد تکراری و اتصال موارد بدون پروژه">🧹 ادغام و اتصال</button>
+            <button id="merge-duplicates-btn" class="icon-btn" type="button" title="پردازش هوشمند مسائل (ادغام، اتصال، ...)" aria-label="پردازش هوشمند مسائل (ادغام، اتصال، ...)">🧠</button>
             <button id="add-task-btn" class="primary-btn" type="button">＋ افزودن مورد</button>
           </div>
         </div>
@@ -199,25 +201,192 @@
   </div>
 
   <main id="desktop" aria-label="میز کار پروژه‌ها" hidden>
-    <header class="desk-head"><strong>میز کار</strong><input type="search" id="desk-search" aria-label="جستجو در پروژه‌ها و مسائل" placeholder="جستجو در پروژه‌ها و مسائل"></header>
+    <header class="desk-head">
+      <strong>میز کار</strong>
+      <nav class="desk-menu-bar" aria-label="بخش‌های میز کار">
+        <button id="desk-tab-projects" type="button" class="desk-menu-btn active" aria-pressed="true"><svg class="desk-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h7l2 2h9v11H3z M3 7V5h7l2 2"/></svg>پروژه‌ها</button>
+        <button id="desk-tab-okr" type="button" class="desk-menu-btn" aria-pressed="false" title="اهداف و نتایج کلیدی"><svg class="desk-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-8-8 M16 12a4 4 0 1 1-4-4 M12 12l8-8 M16 4h4v4"/></svg>OKR</button>
+        <button id="desk-tab-cbi" type="button" class="desk-menu-btn" aria-pressed="false" title="تحلیل هوشمند کسب‌وکار"><svg class="desk-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16 M7 15l4-5 4 2 5-7"/></svg>CBI</button>
+        <button id="desk-tab-agentic" type="button" class="desk-menu-btn" aria-pressed="false">Agentic</button>
+      </nav>
+      <input type="search" id="desk-search" aria-label="جستجو در پروژه‌ها و مسائل" placeholder="جستجو در پروژه‌ها و مسائل">
+    </header>
+    <section id="desk-agentic-view" class="desk-okr-view agentic-view" aria-label="عامل‌های هدف" hidden>
+      <div id="agent-grid" class="agent-grid" aria-label="عامل‌ها"></div>
+      <div id="agent-context-menu" role="group" aria-label="عملیات عامل" hidden></div>
+      <section id="agent-editor-window" class="desk-side-window agent-window" aria-labelledby="agent-editor-title" hidden>
+      <header><h2 id="agent-editor-title">پیکربندی عامل</h2><button id="agent-editor-close" type="button" class="icon-btn" aria-label="بستن فرم عامل">×</button></header>
+      <form id="agent-form" class="okr-form">
+        <label>نام عامل <input name="name" required maxlength="100"></label>
+        <label>هدف OKR <select name="goal" id="agent-goal" required></select></label>
+        <label>ماموریت و کلمات مرتبط <input name="objective" required maxlength="360"></label>
+        <label>محدودهٔ پروژه (اختیاری) <input name="project" maxlength="160" placeholder="نام دقیق پروژه"></label>
+        <p class="muted small">عامل پیشرفت شاخص را از نسبت مسائل مرتبطِ انجام‌شده برآورد می‌کند. اگر در یادداشت مسئله «عنوان دقیق شاخص: مقدار» ثبت شده باشد، شاهد عددی را در اولویت قرار می‌دهد.</p>
+        <label>سیاست بازبینی <textarea name="policy" required maxlength="1500" rows="2"></textarea></label>
+        <label class="agent-auto-create"><input type="checkbox" name="autoCreate" checked> ساخت خودکار مسئله برای هدف یا شاخص بدون مسئلهٔ مرتبط</label>
+        <div class="agent-notification-actions">
+          <button type="submit" value="start" class="primary-btn">ساخت و شروع</button>
+          <button type="submit" value="draft" class="ghost-btn">ساخت بدون شروع</button>
+          <button type="submit" value="save" class="primary-btn" hidden>ذخیرهٔ تغییرات</button>
+        </div>
+      </form>
+      </section>
+      <p id="agent-status" role="status"></p>
+      <section id="agent-detail-window" class="desk-side-window agent-window" aria-labelledby="agent-detail-title" hidden>
+        <header><h2 id="agent-detail-title" tabindex="-1"></h2><button id="agent-detail-close" type="button" class="icon-btn" aria-label="بستن جزئیات عامل">×</button></header>
+        <div id="agent-list"></div>
+      </section>
+    </section>
+    <dialog id="agent-audit-dialog" aria-labelledby="agent-audit-full-title">
+      <header>
+        <h2 id="agent-audit-full-title"></h2>
+        <form method="dialog"><button class="ghost-btn" autofocus>بستن گزارش</button></form>
+      </header>
+      <div id="agent-audit-full-records"></div>
+    </dialog>
+    <section id="desk-okr-view" class="desk-okr-view" hidden></section>
+    <section id="desk-cbi-view" class="desk-cbi" aria-label="تحلیل هوشمند کسب‌وکار (CBI)" hidden>
+      <div class="cbi-metrics">
+        <dl class="cbi-summary">
+          <div class="cbi-widget cbi-open"><dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h7l2 2h9v11H3z M3 7V5h7l2 2"/></svg>کار باز</dt><dd id="cbi-open">—</dd></div>
+          <div class="cbi-widget cbi-urgent"><dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m13 2-9 12h7l-1 8 10-13h-8z"/></svg>کار فوری</dt><dd id="cbi-urgent">—</dd></div>
+          <div class="cbi-widget cbi-high"><dt><svg class="desk-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4m0 1h14l-3 4 3 4H5"/></svg>کار مهم</dt><dd id="cbi-high">—</dd></div>
+          <div class="cbi-widget cbi-late"><dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8v5l3 2 M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0"/></svg>مهلت گذشته</dt><dd id="cbi-late">—</dd></div>
+          <div class="cbi-widget cbi-progress"><dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16 M7 15l4-5 4 2 5-7"/></svg>میانگین تحقق شاخص‌ها</dt><dd id="cbi-progress">—</dd></div>
+        </dl>
+        <section class="cbi-watch">
+          <h3>پروژه‌های نیازمند توجه</h3>
+        <p id="cbi-empty" class="muted" hidden>پروژه‌ای با کار فوری، مهم یا مهلت‌گذشته ثبت نشده است.</p>
+        <ul id="cbi-projects"></ul>
+          <button type="button" class="primary-btn" id="cbi-analyze" aria-controls="cbi-report" aria-expanded="false">تحلیل همهٔ مسائل</button>
+          <button type="button" class="ghost-btn" id="cbi-ai-analyze" aria-controls="cbi-report">تحلیل مسائل با دستیار هوشمند</button>
+        </section>
+      </div>
+      <section id="cbi-report" class="desk-side-window cbi-impact" aria-labelledby="cbi-impact-title" hidden>
+        <header>
+          <h3 id="cbi-impact-title">اثر مسائل بر تحقق اهداف</h3>
+          <button type="button" id="cbi-report-close" class="icon-btn" aria-label="بستن گزارش">×</button>
+        </header>
+        <div id="cbi-local-report">
+          <p role="status" id="cbi-analysis-status"></p>
+          <ul id="cbi-analysis-results"></ul>
+        </div>
+        <div id="cbi-assistant-report" hidden>
+          <p role="status" id="cbi-ai-status"></p>
+          <ul id="cbi-ai-results"></ul>
+        </div>
+      </section>
+    </section>
+    <dialog id="cbi-ai-review" aria-labelledby="cbi-ai-review-title">
+      <h3 id="cbi-ai-review-title">بازبینی داده‌های تحلیل دستیار</h3>
+      <p>با تأیید شما، OpenCode محلی این داده‌ها را برای مدل پیکربندی‌شده پردازش می‌کند.</p>
+      <pre id="cbi-ai-preview-text" tabindex="0"></pre>
+      <form method="dialog" class="cbi-result-actions">
+        <button class="ghost-btn" value="cancel" autofocus>انصراف</button>
+        <button class="primary-btn" value="send">تأیید و تحلیل</button>
+      </form>
+    </dialog>
     <div id="desk-grid" aria-label="پروژه‌ها"></div>
     <div id="desk-project-menu" aria-label="عملیات پروژه" role="group" hidden>
       <button type="button" id="desk-open-folder">باز کردن پوشهٔ پروژه</button>
       <button type="button" id="desk-filter-project">نمایش در نمای عادی با فیلتر پروژه</button>
+      <button type="button" id="desk-manage-files">🤖 مدیریت فایل با دستیار</button>
     </div>
     <section id="desk-matches" aria-labelledby="desk-matches-title" hidden>
       <h2 id="desk-matches-title">مسائل یافت‌شده</h2>
       <ul></ul>
     </section>
     <p id="desk-empty" role="status"></p>
-    <section id="desk-window" aria-labelledby="desk-title" hidden>
+    <section id="desk-window" class="desk-side-window" aria-labelledby="desk-title" hidden>
       <header><div><h2 id="desk-title" dir="auto" tabindex="-1"></h2><small id="desk-count"></small></div>
         <button type="button" class="icon-btn" id="desk-close" aria-label="بستن پنجره پروژه">×</button></header>
+      <div class="desk-window-actions">
+        <button type="button" class="ghost-btn" id="desk-window-open-folder">باز کردن پوشه</button>
+        <button type="button" class="primary-btn" id="desk-window-filter-project">مشاهدهٔ موارد در نمای عادی</button>
+      </div>
       <ul id="desk-tasks"></ul>
     </section>
   </main>
 
+  <!-- مدیر فایل با دستیار هوشمند -->
+  <section id="file-manager" class="file-manager" role="dialog" aria-label="مدیریت فایل با دستیار" hidden>
+    <header class="fm-head">
+      <div>
+        <h2 id="fm-title" tabindex="-1">مدیریت فایل</h2>
+        <nav id="fm-breadcrumb" class="fm-breadcrumb" aria-label="مسیر پوشه"></nav>
+      </div>
+      <button id="fm-close" class="icon-btn" type="button" aria-label="بستن" title="بستن">✕</button>
+    </header>
+    <div class="fm-toolbar">
+      <div class="fm-actions" role="group" aria-label="عملیات دستیار">
+        <button id="fm-summarize" class="ghost-btn small-btn" type="button" disabled title="خلاصهسازی محتوای فایل انتخابشده">📋 خلاصه</button>
+        <button id="fm-convert" class="ghost-btn small-btn" type="button" disabled title="تبدیل فرمت فایل انتخابشده">🔄 تبدیل</button>
+        <button id="fm-ask" class="ghost-btn small-btn" type="button" disabled title="سوال دربارهٔ فایل انتخابشده">💬 سوال</button>
+        <button id="fm-organize" class="ghost-btn small-btn" type="button" title="پیشنهاد سازماندهی این پوشه">🗂 سازماندهی</button>
+        <form id="fm-question-form" class="fm-question-form" hidden>
+          <input id="fm-question-input" type="text" maxlength="2000" placeholder="سوال خود را دربارهٔ فایل بنویسید…">
+          <button type="submit" class="primary-btn small-btn">ارسال</button>
+        </form>
+      </div>
+    </div>
+    <div id="fm-file-list" class="fm-file-list" role="listbox" aria-label="فایلها و پوشهها"></div>
+    <div id="fm-result" class="fm-result" hidden>
+      <div class="fm-result-head">
+        <span id="fm-result-title" class="scan-report-title"></span>
+        <div class="fm-result-actions">
+          <button id="fm-result-task" class="ghost-btn small-btn" type="button" hidden title="ثبت بهعنوان تسک جدید">＋ تسک</button>
+          <button id="fm-result-copy" class="ghost-btn small-btn" type="button" title="کپی متن">📋 کپی</button>
+          <button id="fm-result-close" class="icon-btn" type="button" aria-label="بستن نتیجه">✕</button>
+        </div>
+      </div>
+      <div id="fm-result-body" class="fm-result-body"></div>
+    </div>
+    <div id="fm-progress" class="fm-progress" hidden>
+      <span id="fm-progress-text" role="status">در حال پردازش…</span>
+    </div>
+  </section>
+
+  <dialog id="agent-artifact-consent" class="agent-artifact-dialog" aria-labelledby="agent-artifact-consent-title">
+    <h2 id="agent-artifact-consent-title">داده‌های ارسالی به دستیار</h2>
+    <p>OpenCode محلی داده‌های زیر را برای تهیهٔ خروجی به مدل پیکربندی‌شده می‌دهد.</p>
+    <pre id="agent-artifact-input" tabindex="0"></pre>
+    <form method="dialog" class="agent-notification-actions">
+      <button type="submit" value="cancel" class="ghost-btn" autofocus>انصراف</button>
+      <button type="submit" value="run" class="primary-btn">تأیید و تهیهٔ خروجی</button>
+    </form>
+  </dialog>
+  <dialog id="agent-artifact-dialog" class="agent-artifact-dialog" aria-labelledby="agent-artifact-title">
+    <header>
+      <h2 id="agent-artifact-title"></h2>
+      <form method="dialog"><button type="submit" class="ghost-btn" autofocus>بستن</button></form>
+    </header>
+    <pre id="agent-artifact-text" tabindex="0"></pre>
+    <button type="button" id="agent-artifact-save" class="primary-btn">ذخیرهٔ فایل HTML</button>
+    <p id="agent-artifact-status" role="status"></p>
+  </dialog>
+  <aside id="agent-notification" aria-labelledby="agent-notification-title" hidden>
+    <header>
+      <h2 id="agent-notification-title">درخواست بازبینی عامل</h2>
+      <button id="agent-notification-close" class="icon-btn" type="button" aria-label="بستن اعلان">×</button>
+    </header>
+    <p id="agent-notification-context" class="muted small"></p>
+    <strong id="agent-notification-task"></strong>
+    <p id="agent-notification-note"></p>
+    <p id="agent-notification-progress"></p>
+    <a id="agent-notification-task-link" class="link-btn" href="#task-list">مشاهدهٔ مسئلهٔ شاهد</a>
+    <p id="agent-notification-status" role="status"></p>
+    <div class="agent-notification-actions">
+      <button id="agent-notification-execute" type="button" class="primary-btn">تهیهٔ خروجی با دستیار</button>
+      <button id="agent-notification-output" type="button" class="ghost-btn" hidden>مشاهده و ذخیرهٔ خروجی</button>
+      <button id="agent-notification-confirm-work" type="button" class="primary-btn" hidden>تأیید انجام کار و ثبت OKR</button>
+      <button id="agent-notification-approve" type="button" class="primary-btn">تأیید و ثبت</button>
+      <button id="agent-notification-reject" type="button" class="ghost-btn">رد و ادامه</button>
+      <button id="agent-notification-review" type="button" class="ghost-btn">بازبینی و ویرایش</button>
+      <button id="agent-notification-later" type="button" class="link-btn">بعداً</button>
+    </div>
+  </aside>
   <footer class="status-bar">
+    <button id="agent-notification-launcher" type="button" class="status-pill" aria-controls="agent-notification" aria-expanded="false" hidden></button>
     <button id="desk-switch" type="button" aria-controls="desktop">نمای دسکتاپ</button>
     <button id="borna-status" class="status-pill" type="button" hidden title="بررسی دوبارهٔ شبکهٔ برنا"><span class="status-dot" aria-hidden="true"></span><span id="borna-state" role="status"></span></button>
     <button id="market-status" type="button" class="status-pill" title="بررسی دسترسی دستیار بازارگاه">
@@ -268,6 +437,108 @@
       </div>
     </div>
   </section>
+
+  <!-- کارتابل ورودی -->
+  <div id="inbox-modal" class="modal" hidden>
+    <div class="modal-backdrop" data-close="inbox-modal"></div>
+    <div class="modal-box inbox-modal-box" role="dialog" aria-modal="true" aria-labelledby="inbox-modal-title">
+      <div class="modal-head">
+        <h2 id="inbox-modal-title">📥 کارتابل ورودی</h2>
+        <div class="chat-window-actions">
+          <button id="inbox-refresh-btn" class="icon-btn" type="button" title="بازخوانی اسناد و پیامهای پیامرسان — پیامهای پردازش نشده هم پردازش میشوند"
+                  aria-label="بازخوانی کارتابل و پیامرسانها">⟳</button>
+          <button id="inbox-config-btn" class="icon-btn" type="button" title="پیکربندی پردازش (سیاستهای کارتابل، پردازش هوشمند و پیامرسانها)"
+                  aria-label="پیکربندی پردازش کارتابل">⚙</button>
+          <button class="icon-btn" type="button" data-close="inbox-modal" aria-label="بستن">✕</button>
+        </div>
+      </div>
+      <div class="inbox-actions" role="group" aria-label="عملیات کارتابل">
+        <button id="inbox-modal-scan" class="primary-btn small-btn" type="button" title="سازماندهی اسناد کارتابل در پروژهها و ساخت تسکهای پیشنهادی">📥 پردازش کارتابل</button>
+        <button id="inbox-modal-merge" class="ghost-btn small-btn" type="button" title="پردازش هوشمند مسائل (ادغام، اتصال، ...)">🧠 پردازش هوشمند مسائل</button>
+      </div>
+      <p id="inbox-modal-status" class="muted small" role="status">—</p>
+      <div id="inbox-progress" class="scan-progress" hidden>
+        <div class="scan-progress-head">
+          <span id="inbox-progress-label">آماده برای پردازش</span>
+          <span id="inbox-progress-percent">۰٪</span>
+        </div>
+        <div class="scan-progress-track"><div id="inbox-progress-bar" class="scan-progress-bar"></div></div>
+        <p id="inbox-progress-detail" class="scan-progress-detail">—</p>
+      </div>
+      <section aria-labelledby="inbox-files-title">
+        <h3 id="inbox-files-title">اسناد کارتابل</h3>
+        <ul id="inbox-file-list" class="inbox-file-list"></ul>
+        <p id="inbox-files-empty" class="muted small" hidden>کارتابل ورودی خالی است.</p>
+      </section>
+      <section aria-labelledby="inbox-msgs-title">
+        <div class="inbox-msgs-head">
+          <h3 id="inbox-msgs-title">پیامهای تلگرام و بله</h3>
+          <button id="inbox-msgs-process-all" class="link-btn" type="button" hidden>پردازش همهٔ جدیدها</button>
+        </div>
+        <p id="inbox-msgs-status" class="muted small" role="status"></p>
+        <ul id="inbox-msg-list" class="inbox-file-list"></ul>
+        <p id="inbox-msgs-empty" class="muted small" hidden>پیامی نیست.</p>
+      </section>
+      <section id="inbox-modal-result" aria-labelledby="inbox-result-title" hidden>
+        <h3 id="inbox-result-title">نتیجهٔ پردازش</h3>
+        <div id="inbox-modal-result-body"></div>
+      </section>
+    </div>
+  </div>
+
+  <!-- پیکربندی پردازش کارتابل -->
+  <div id="policy-modal" class="modal" hidden>
+    <div class="modal-backdrop" data-close="policy-modal"></div>
+    <div class="modal-box policy-modal-box" role="dialog" aria-modal="true" aria-labelledby="policy-title">
+      <div class="modal-head">
+        <h2 id="policy-title">⚙ پیکربندی پردازش کارتابل</h2>
+        <button class="icon-btn" type="button" data-close="policy-modal" aria-label="بستن">✕</button>
+      </div>
+      <form id="policy-form">
+        <fieldset>
+          <legend>پردازش کارتابل (سازماندهی اسناد)</legend>
+          <label class="policy-field">قوانین پردازش — هر سطر یک سیاست
+            <textarea id="policy-inbox-rules" rows="5" spellcheck="false"></textarea>
+          </label>
+          <label>حداکثر تسک پیشنهادی در هر پردازش
+            <input id="policy-inbox-max-tasks" type="number" min="1" max="50" value="10">
+          </label>
+        </fieldset>
+        <fieldset>
+          <legend>پردازش هوشمند مسائل</legend>
+          <label class="checkbox-line"><input type="checkbox" id="policy-connect-first"> <span>گام ۱ — اتصال موارد بدون پروژه</span></label>
+          <label class="checkbox-line"><input type="checkbox" id="policy-duplicate-merge"> <span>گام ۲ — ادغام موارد تکراری و مقایسهٔ معنایی هر پروژه</span></label>
+          <label class="checkbox-line"><input type="checkbox" id="policy-urgent-fallback"> <span>گام ۳ — برچسب فوری برای موارد بلاتکلیف</span></label>
+          <label class="checkbox-line"><input type="checkbox" id="policy-urgent-known-only"> <span>برچسب فوری فقط وقتی پروژههای شناختهشده وجود دارد</span></label>
+          <label class="policy-field">قوانین اتصال موارد به پروژه — هر سطر یک سیاست
+            <textarea id="policy-assign-rules" rows="3" spellcheck="false"></textarea>
+          </label>
+          <label class="policy-field">قوانین مقایسهٔ معنایی و ادغام — هر سطر یک سیاست
+            <textarea id="policy-compare-rules" rows="7" spellcheck="false"></textarea>
+          </label>
+        </fieldset>
+        <fieldset>
+          <legend>ورودی پیامرسانها (تلگرام و بله)</legend>
+          <p class="hint">هر چه در گفتگوی خصوصی به ربات شخصی خودتان بفرستید (پیام، فوروارد، عکس/سند) بهعنوان ورودی کارتابل خوانده و پردازش میشود.</p>
+          <label>توکن ربات تلگرام
+            <input id="msgr-telegram-token" type="password" dir="ltr" autocomplete="off" spellcheck="false" placeholder="۱۲۳۴۵۶:ABC-DEF…">
+          </label>
+          <label>توکن ربات بله
+            <input id="msgr-bale-token" type="password" dir="ltr" autocomplete="off" spellcheck="false" placeholder="۱۲۳۴۵۶:ABC-DEF…">
+          </label>
+          <label>تعداد پیام آخر برای بررسی
+            <input id="msgr-limit" type="number" min="1" max="50" value="10">
+          </label>
+        </fieldset>
+        <div class="modal-actions">
+          <button id="policy-reset" class="link-btn" type="button">بازنشانی به پیشفرضها</button>
+          <span class="spacer"></span>
+          <button class="ghost-btn" type="button" data-close="policy-modal">لغو</button>
+          <button class="primary-btn" type="submit">ذخیره</button>
+        </div>
+      </form>
+    </div>
+  </div>
 
   <!-- تنظیمات -->
   <div id="settings-modal" class="modal" hidden>
@@ -365,7 +636,7 @@
         <ol>
           <li>در تنظیمات، آدرس سرور OpenCode و مسیر پوشهٔ پروژه‌ها را وارد کنید. اگر سرور احراز هویت دارد، رمز آن را هم وارد کنید.</li>
           <li>با کشیدن آواتار 🤖 میتوانید محل آنرا جابهجا کنید؛ با کلیک روی آن پنل چت باز میشود. با دکمه «＋ تسک جدید» در پنل، توضیح بدهید تا OpenCode پروژه و اولویت را تشخیص دهد و تسک بسازد.</li>
-          <li>دکمه «🧹 ادغام و اتصال» موارد مشابه را یکی و موارد بدون پروژه را متصل میکند؛ «📥 کارتابل ورودی» اسناد 00-inbox را تشخیص و به پروژهها منتقل میکند (جابهجایی فقط با mv و در همین جلسه). «بررسی پروژهها» کش TTL دارد و «اسکن کامل» پروژه‌های انتخاب‌شده را از نو بررسی می‌کند.</li>
+          <li>دکمه «🧠» (پردازش هوشمند مسائل) موارد مشابه را ادغام میکند، موارد بدون پروژه را متصل میکند و موارد بلاتکلیف را فوری علامت میزند؛ «📥 کارتابل ورودی» صفحهٔ کارتابل را باز میکند: محتوای 00-inbox، پردازش اسناد و نتیجهٔ پردازش. «بررسی پروژهها» کش TTL دارد و «اسکن کامل» پروژه‌های انتخاب‌شده را از نو بررسی می‌کند.</li>
           <li>مدل مورد استفاده در تنظیمات قابل تغییر است؛ «پیشفرض سرور» یعنی مدل پیشفرض OpenCode.</li>
           <li>برای سرور راه دور، باید مجوز دسترسی به آن آدرس را به افزونه بدهید؛ پیشفرض فقط <code>localhost</code> و <code>127.0.0.1</code> مجاز است.</li>
         </ol>
@@ -429,6 +700,27 @@
   </section>
 
   <div id="toast" class="toast" hidden></div>
+
+  <!-- فرم جلسه Nexus -->
+  <div id="meeting-modal" class="modal" hidden>
+    <div class="modal-backdrop" data-close="meeting-modal"></div>
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="meeting-modal-title">
+      <div class="modal-head">
+        <h2 id="meeting-modal-title">جلسه جدید Nexus</h2>
+        <button class="icon-btn" type="button" data-close="meeting-modal" aria-label="بستن">✕</button>
+      </div>
+      <form id="meeting-form">
+        <label>پروژه <select id="meeting-project"><option value="">بدون پروژه</option></select></label>
+        <label>نشانی جلسهٔ Nexus<input id="meeting-url" required dir="ltr" type="text" inputmode="url" placeholder="meet.haiocloud.com/r/…" autocomplete="off"></label>
+        <label>عنوان جلسه<input id="meeting-name" maxlength="100"></label>
+        <label>ساعت<input type="time" id="meeting-time"></label>
+        <div class="modal-actions">
+          <span class="spacer"></span>
+          <button id="save-meeting" class="primary-btn" type="submit">ثبت جلسه</button>
+        </div>
+      </form>
+    </div>
+  </div>
 
   <!-- تقویم شمسی بهصورت پنجره درون صفحه -->
   <div id="calendar-modal" class="modal" hidden>

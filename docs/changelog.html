@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>گزارش تغییرات — دستیار هوشمند تب جدید</title>
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<header class="doc-head">
+  <div class="wrap">
+    <h1>گزارش تغییرات</h1>
+    <p>تاریخچهٔ نسخههای مستندات و پروژه — از جدید به قدیم</p>
+  </div>
+</header>
+<nav class="doc-nav">
+  <div class="wrap">
+    <a href="index.html">خانه</a>
+    <a href="architecture.html">معماری</a>
+    <a href="engineering.html">مهندسی نرمافزار</a>
+    <a href="reference.html">مرجع فنی</a>
+    <a href="changelog.html" aria-current="page">گزارش تغییرات</a>
+  </div>
+</nav>
+<main class="wrap">
+<section class="card">
+  <h2>v1.2.0 · ۱۰ دسامبر ۲۰۲۶</h2>
+  <ul>
+    <li>مدیریت یکپارچهٔ OKR، صفحه‌بندی چهار هدف، کارت‌های تاشو، نمودار تحقق هر هدف و انتخاب مهلت شمسی.</li>
+    <li>ویجت‌های CBI، تحلیل محلی و تحلیل با دستیار، گزارش جانبی، اقدامات سریع و برجسته‌کردن هدف و شاخص مرتبط.</li>
+    <li>عامل‌های متصل به OKR با پیش‌نویس، کپی هنگام ویرایش عامل اجراشده، کنترل اجرا، اعلان بازبینی و گزارش قابل حسابرسی تمام‌صفحه.</li>
+    <li>پیشنهاد و تأیید پیشرفت شاخص، ساخت مسئله در محدودهٔ عامل و تهیهٔ خروجی قابل بازبینی با امکان ذخیرهٔ HTML.</li>
+    <li>پنل بازشوندهٔ فیلتر پروژه در نمای عادی، جست‌وجوی وابسته به تب میزکار و پردازش ورودی تلگرام و بله.</li>
+  </ul>
+</section>
+
+  <h2>v1.1.0 — ۷ آذر ۱۴۰۵</h2>
+  <div class="card tip"><b>تمرکز این نسخه:</b> مدیر فایل هوشمند در نمای دسکتاپ + طراحی مفهومی نسخهٔ موبایل.</div>
+
+  <h3>افزوده شد</h3>
+  <table>
+    <tr><th>قابلیت</th><th>جزئیات</th></tr>
+    <tr><td><b>مدیر فایل هوشمند</b></td><td>
+      از راستکلیک روی پروژه در نمای دسکتاپ باز میشود. فهرست فایلها با ناوبری تودرتو و breadcrumb، انتخاب فایل و ۴ عملیات AI:
+      <ul>
+        <li><b>📋 خلاصه</b> — خلاصهٔ فارسی محتوا با agent فقطخواندنی <code>explore</code></li>
+        <li><b>🔄 تبدیل</b> — تبدیل فرمت (md/txt/json/csv/docx) و ذخیرهٔ فایل جدید</li>
+        <li><b>💬 سوال</b> — فرم متنی برای پرسش دربارهٔ محتوای فایل</li>
+        <li><b>🗂 سازماندهی</b> — پیشنهاد بازسازی ساختار پوشه</li>
+      </ul>
+      پنل نتیجه با پشتیبانی Markdown (کدبلاک، inline code)، دکمهٔ کپی و ثبت بهعنوان تسک با پروژهٔ مرتبط.
+    </td></tr>
+    <tr><td><b>پوشهٔ Mobile/</b></td><td>
+      مستندات مفهومی برای نسخهٔ موبایل «دانا»: README با ایدهٔ محصول (هشدارهای قابل پیگیری + اهداف + دستیار سازمانی)، سه ماکاپ PNG و طرح اولیهٔ نسخهٔ موبایل با تمرکز بر «امروز»، «پروژه‌ها» و «دستیار».
+    </td></tr>
+    <tr><td><b>شبیهساز تودرتو</b></td><td>mock-opencode.js حالا برای مسیرهای <code>Addon/js</code> و <code>Addon/tools</code> فایلهای واقعی برمیگرداند تا ناوبری مدیر فایل قابل تست باشد.</td></tr>
+    <tr><td><b>منوی راستکلیک</b></td><td>گزینهٔ «🤖 مدیریت فایل با دستیار» به <code>desk-project-menu</code> اضافه شد.</td></tr>
+  </table>
+
+  <h3>رفع شد</h3>
+  <table>
+    <tr><th>باگ</th><th>علت</th><th>راهحل</th></tr>
+    <tr><td>ناوبری پوشههای تودرتو خطا میداد</td><td>سرور ویندوزی مسیرها را با بکاسلش (<code>\</code>) برمیگرداند ولی کد با اسلش کار میکرد</td><td>تابع <code>fmNormalize()</code> اضافه شد که همهٔ مسیرها را به اسلش تبدیل و بکاسلش انتهایی را حذف میکند. در ۴ نقطه اعمال شد.</td></tr>
+  </table>
+
+  <h3>فایلهای جدید/تغییریافته</h3>
+  <table>
+    <tr><th>فایل</th><th>نوع</th><th>شرح</th></tr>
+    <tr><td><code>js/app.js</code></td><td>اصلاح + افزودن</td><td>+۱۷ تابع جدید برای مدیر فایل (fm*)، اصلاح مسیرها، گزینهٔ منو</td></tr>
+    <tr><td><code>newtab.html</code></td><td>افزودن</td><td>بخش <code>&lt;section id="file-manager"&gt;</code> با breadcrumb، toolbar، فهرست، نتیجه و progress</td></tr>
+    <tr><td><code>styles.css</code></td><td>افزودن</td><td>استایلهای .fm-* برای مدیر فایل</td></tr>
+    <tr><td><code>tools/mock-opencode.js</code></td><td>اصلاح</td><td>پوشههای تودرتو برای تست ناوبری</td></tr>
+    <tr><td><code>Mobile/</code></td><td>افزودن</td><td>README + README.initial + سه ماکاپ PNG</td></tr>
+    <tr><td><code>docs/engineering.html</code></td><td>اصلاح</td><td>افزودن مدیر فایل به ساختار ماژولها و قراردادهای داده</td></tr>
+    <tr><td><code>docs/reference.html</code></td><td>اصلاح</td><td>افزودن شناسههای fm-*، عملیات AI و قرارداد fs/list</td></tr>
+  </table>
+
+  <h3>تصمیمات معماری جدید</h3>
+  <table>
+    <tr><th>#</th><th>تصمیم</th><th>علت</th></tr>
+    <tr><td>۹</td><td>مدیر فایل با session مستقیم (explore agent) نه از طریق مدل چت</td><td>تمرکز بر عملیات فایل مشخص و پرهیز از قطع کردن گفتگوی جاری کاربر</td></tr>
+    <tr><td>۱۰</td><td>مسیرها با <code>fmNormalize()</code> نرمالسازی میشوند (backslash→slash)</td><td>سازگاری ویندوز/سرور/کد — حذف باگ تودرتو</td></tr>
+  </table>
+
+  <hr style="border-color:var(--line); margin:32px 0">
+
+  <h2>v1.0.0 — ۷ آذر ۱۴۰۵</h2>
+  <div class="card"><b>تمرکز این نسخه:</b> تولید اولین مجموعهٔ کامل مستندات معماری و مهندسی.</div>
+
+  <h3>افزوده شد</h3>
+  <ul>
+    <li>مستندات معماری (architecture.html): لایهها، اجزا، جریانهای داده، ماشینهای وضعیت، ۸ ADR</li>
+    <li>مستندات مهندسی (engineering.html): ساختار کد، قراردادهای داده، خطا/تایماوت/توقف، همروندی، امنیت، a11y، تست، عملکرد، بدهی فنی</li>
+    <li>مرجع فنی (reference.html): کلیدهای storage، APIها، پرامپتها، DOM، تنظیمات، میانبرها</li>
+    <li>docs.css مشترک RTL</li>
+  </ul>
+  <p class="muted small">این نسخه با v1.0.1 افزونه (آخرین تغییرات: برنا، ChatOne، دسکتاپ، تبهای گفتگو) همگام است — مستندات این قابلیتها را از ابتدای تولید پوشش میدهد.</p>
+
+  <hr style="border-color:var(--line); margin:32px 0">
+
+  <h2>v0.x — ۱۷ آبان تا ۴ آذر ۱۴۰۵</h2>
+  <div class="card"><b>توسعهٔ تدریجی پروژه (قبل از مستندات رسمی)</b></div>
+  <ul>
+    <li>آبان: پایهٔ افزونه (تسکها، فیلترها، چت با OpenCode، اسکن پروژهها، مهارتها)</li>
+    <li>آذر: کارتابل ورودی، تصویر خطای CORS، فیلتر پروژهها، داشبورد، سوییچ تم، پایش برنا، ChatOne، تبهای گفتگو، نمای دسکتاپ، جلسات Nexus</li>
+  </ul>
+  <p class="muted small">جزئیات کامل قابلیتها در سند معماری (بخش ۳ جریانهای داده) و مرجع فنی آمده است.</p>
+
+</main>
+</body>
+</html>

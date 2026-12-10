@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مرجع فنی — دستیار هوشمند تب جدید</title>
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<header class="doc-head">
+  <div class="wrap">
+    <h1>مرجع فنی</h1>
+    <p>کلیدهای ذخیرهسازی · APIهای مصرفی · شناسههای رابط · تنظیمات و میانبرها</p>
+  </div>
+</header>
+<nav class="doc-nav">
+  <div class="wrap">
+    <a href="index.html">خانه</a>
+    <a href="architecture.html">معماری</a>
+    <a href="engineering.html">مهندسی نرمافزار</a>
+    <a href="reference.html" aria-current="page">مرجع فنی</a>
+    <a href="changelog.html">گزارش تغییرات</a>
+  </div>
+</nav>
+<main class="wrap">
+
+<h2>۱. کلیدهای <code>chrome.storage.local</code></h2>
+<table>
+  <tr><th>کلید</th><th>ساختار</th><th>توضیح</th></tr>
+  <tr><td><code>settings</code></td><td>object</td><td>تم، آدرس/رمز سرور OpenCode، مسیر پروژهها، پوشهٔ مهارتها، مدل، TTL اسکن، میانبرها، includeTasks، موقعیت آواتار</td></tr>
+  <tr><td><code>tasks</code></td><td>Task[]</td><td>باگلاگ (قرارداد در سند مهندسی §۲.۱)</td></tr>
+  <tr><td><code>chatTabs</code></td><td>{tabs:Tab[], active:id}</td><td>تبهای گفتگو با draft/وضعیت/دستیار هر تب</td></tr>
+  <tr><td><code>chat</code></td><td>Message[]</td><td>پیامهای تب فعال (legacy/مهاجرت)</td></tr>
+  <tr><td><code>sessionID</code></td><td>string</td><td>جلسهٔ OpenCode تب فعال</td></tr>
+  <tr><td><code>scanTimes</code></td><td>{folder:epoch}</td><td>کش TTL اسکن هر پوشه</td></tr>
+  <tr><td><code>lastScanReport</code> / <code>lastInboxReport</code></td><td>object</td><td>آخرین گزارش کامل برای بخشهای «آخرین…»</td></tr>
+  <tr><td><code>scanHistory</code></td><td>Record[]</td><td>تاریخچهٔ ۴۸ ساعتهٔ اسکن/کارتابل (≤۵۰)</td></tr>
+  <tr><td><code>projectSkillIds</code></td><td>{id:{folder,updatedAt}}</td><td>مالکیت مهارتهای تولیدشده (محافظت از مهارتهای دستی)</td></tr>
+  <tr><td><code>projectSeenAt</code></td><td>{folder:epoch}</td><td>مبنای بج اعلان موارد جدید هر پروژه</td></tr>
+  <tr><td><code>activityLog</code></td><td>{at,message}[]</td><td>لاگ رویدادها (≤۲۵۰)</td></tr>
+  <tr><td><code>activityTab</code> / <code>chatPanelMaximized</code> / <code>calendarMaximized</code></td><td>string/bool</td><td>وضعیت ماندگار پنجرهها</td></tr>
+  <tr><td><code>shortcutHealth</code></td><td>{url:{state,at}}</td><td>کش چراغ سلامت میانبرها (TTL ۲ دقیقه)</td></tr>
+  <tr><td><code>meetings</code></td><td>{date,time,title,project,url}[]</td><td>جلسات Nexus روی تقویم</td></tr>
+  <tr><td><code>bornaConfig</code> / <code>bornaLastAttempt</code></td><td>{enabled,user,password} / epoch</td><td>تنظیمات و backoff ورود برنا</td></tr>
+  <tr><td><code>marketSettings</code></td><td>{apiKey,assistantId,model}</td><td>دستیار بازارگاه ChatOne</td></tr>
+  <tr><td><code>modelLimitWarning</code></td><td>scope-string|null</td><td>پرچم محدودیت مدل به تفکیک مدل</td></tr>
+  <tr><td><code>desktopMode</code> / <code>projectsSidebarOpen</code></td><td>bool</td><td>وضعیت نمای دسکتاپ و منوی پروژهها</td></tr>
+</table>
+
+<h2>۲. APIهای مصرفی</h2>
+<h3>۲.۱. سرور OpenCode V2 (Basic: <code>opencode:&lt;رمز&gt;</code>)</h3>
+<table>
+  <tr><th>Endpoint</th><th>کاربرد</th></tr>
+  <tr><td><code>GET /api/info</code></td><td>سلامت اتصال</td></tr>
+  <tr><td><code>GET/POST /api/session</code> · <code>GET/DELETE /api/session/{id}</code></td><td>ساخت/یافتن/حذف جلسه (با agent و model)</td></tr>
+  <tr><td><code>POST /api/session/{id}/prompt</code></td><td>ارسال متن پرسش</td></tr>
+  <tr><td><code>GET /api/session/{id}/message?limit=30&amp;order=desc</code></td><td>polling پاسخ + متن جزئی</td></tr>
+  <tr><td><code>POST /api/session/{id}/interrupt</code></td><td>توقف اجرا</td></tr>
+  <tr><td><code>GET /api/session/{id}/permission</code></td><td>آیا مدل منتظر مجوز است؟</td></tr>
+  <tr><td><code>GET /api/model</code> · <code>GET /api/model/default</code></td><td>فهرست/پیشفرض مدلها</td></tr>
+  <tr><td><code>POST /api/session/{id}/model</code></td><td>تغییر مدل جلسه</td></tr>
+  <tr><td><code>GET /api/fs/list</code></td><td>فهرست پوشهها (اسکن/دسکتاپ/کارتابل)</td></tr>
+  <tr><td><code>GET /api/fs/read/*</code></td><td>بازخوانی SKILL.md برای نشانگر مالکیت</td></tr>
+  <tr><td><code>POST /api/experimental/fs/write</code></td><td>نوشتن SKILL.md (آزمایشی)</td></tr>
+  <tr><td><code>POST /api/location/reload</code></td><td>بارگذاری مجدد مهارتها پس از نوشتن</td></tr>
+</table>
+
+<h3>۲.۲. ChatOne (بازارگاه) — Bearer Key</h3>
+<table>
+  <tr><th>Endpoint</th><th>کاربرد</th></tr>
+  <tr><td><code>GET /v1/assistants?limit=100&amp;offset=…</code></td><td>بررسی وجود دستیار پیکربندی‌شده</td></tr>
+  <tr><td><code>GET /v1/models</code></td><td>کاتالوگ مدلها برای فیلد تنظیمات</td></tr>
+  <tr><td><code>POST /v1/assistants/{id}/completions</code></td><td>گفتگو — بدنهٔ <code>{model, messages}</code>، پاسخ OpenAI-مانند <code>choices[0].message.content</code></td></tr>
+</table>
+
+<h3>۲.۳. پورتال برنا (MikroTik) — فقط از Service Worker</h3>
+<table>
+  <tr><th>Endpoint</th><th>کاربرد</th></tr>
+  <tr><td><code>GET /status</code></td><td>تشخیص وضعیت از DOM (لینک logout ⇒ online)</td></tr>
+  <tr><td><code>POST /login</code></td><td>ورود خودکار — <code>username,password,dst:"",popup:"false"</code> با <code>credentials:"include"</code></td></tr>
+</table>
+
+<h2>۳. پرامپتهای ساختاریافته (خروجی JSON)</h2>
+<table>
+  <tr><th>فراخوان</th><th>خروجی مورد انتظار</th></tr>
+  <tr><td>تحلیل یک پوشه (explore)</td><td><code>{"summary","status","nextSteps[]","urgent":[{title,note,priority,due}]}</code></td></tr>
+  <tr><td>کارتابل ورودی (build + مجوز جلسهای)</td><td><code>{"moves":[{file,project,destination,status,reason}],"tasks":[{title,note,priority,project,source}]}</code></td></tr>
+  <tr><td>حالت تسک جدید از چت</td><td><code>{"tasks":[{title,note,priority,project,due}],"question"}</code></td></tr>
+  <tr><td>اتصال پروژه به تسکهای بیپروژه</td><td><code>{"assignments":[{id,project}]}</code></td></tr>
+  <tr><td>موارد مرتبط بین پروژهها</td><td><code>[{"ids":[...],"title"}]</code> برای ادغام گروهی</td></tr>
+  <tr><td>مدیر فایل — خلاصه</td><td>پرامپت متنی مستقیم (فایل را بخوان و خلاصه بده) — بدون JSON</td></tr>
+  <tr><td>مدیر فایل — تبدیل</td><td><code>{"status":"done|failed","output":"نام فایل خروجی","detail":"توضیح"}</code></td></tr>
+  <tr><td>مدیر فایل — سوال</td><td>پرامپت متنی مستقیم (فایل را بخوان و به این سوال پاسخ بده)</td></tr>
+  <tr><td>مدیر فایل — سازماندهی</td><td><code>{"suggestions":["پیشنهاد ۱","..."],"summary":"خلاصه"}</code></td></tr>
+</table>
+
+<h2>۴. شناسههای مهم DOM</h2>
+<table>
+  <tr><th>گروه</th><th>شناسهها</th></tr>
+  <tr><td>نوار بالا</td><td><code>show-home/show-dashboard/show-task-list/inbox-scan-btn/today-label/status-pill/borna-status/market-status/open-terminal-btn/open-settings</code></td></tr>
+  <tr><td>صفحهٔ اصلی</td><td><code>home-greeting/home-datetime/home-counts/home-focus/quick-add/home-calendar(hcal-*)/meeting-*</code></td></tr>
+  <tr><td>فهرست موارد</td><td><code>task-form(task-title,task-note,task-priority,task-project,task-due,due-picker)/status-filters/priority-filters/merge-result/task-list</code></td></tr>
+  <tr><td>دسکتاپ</td><td><code>desktop/desk-switch/desk-search/desk-grid/desk-window/desk-project-menu(desk-open-folder,desk-filter-project,desk-manage-files)/desk-matches</code></td></tr>
+  <tr><td>گفتگو</td><td><code>chat-avatar/chat-panel/chat-tabs/assistant-picker/assistant-name/add-task-mode-btn/chat-messages/chat-input/stop-btn</code></td></tr>
+  <tr><td>گزارش فعالیتها</td><td><code>open-activity-report/scan-report/activity-tab-*/activity-details-pane(scan-results,inbox-report,scan-history)/activity-log</code></td></tr>
+  <tr><td>تقویم</td><td><code>calendar-modal/calendar-frame/cal-title/cal-grid/cal-prev/cal-next/cal-today/cal-max</code></td></tr>
+  <tr><td>مدیر فایل</td><td><code>file-manager/fm-title/fm-breadcrumb/fm-file-list/fm-summarize/fm-convert/fm-ask/fm-organize/fm-question-form/fm-result(fm-result-title,fm-result-body,fm-result-task,fm-result-copy)/fm-progress</code></td></tr>
+  <tr><td>تنظیمات</td><td><code>setting-theme/base-url/directory/token/skills-dir/model/scan-ttl/include-tasks/shortcut-rows/borna-*/market-*</code></td></tr>
+</table>
+
+<h2>۵. تنظیمات کاربری</h2>
+<table>
+  <tr><th>فیلد</th><th>پیشفرض</th><th>اثر</th></tr>
+  <tr><td>ظاهر</td><td>همراه سیستم</td><td>۶ تم؛ تم تیره با <code>color-scheme:dark</code></td></tr>
+  <tr><td>آدرس سرور OpenCode</td><td><code>http://localhost:4096</code></td><td>سرویس محلی یا مشترک</td></tr>
+  <tr><td>مسیر پروژهها</td><td>—</td><td>مبنای اسکن، دسکتاپ، کارتابل، فیلتر پروژهها</td></tr>
+  <tr><td>رمز سرویس</td><td>—</td><td>Basic Auth با نام کاربری <code>opencode</code></td></tr>
+  <tr><td>پوشهٔ مهارتها</td><td><code>&lt;مسیر&gt;/.opencode/skills</code></td><td>محل SKILL.mdها</td></tr>
+  <tr><td>مدل</td><td>پیشفرض سرور</td><td>روی جلسات جدید و جاری اعمال میشود</td></tr>
+  <tr><td>اعتبار نتیجهٔ اسکن (ساعت)</td><td>۲۴</td><td>کش TTL؛ صفر = بدون کش</td></tr>
+  <tr><td>میانبرهای پرکاربرد</td><td>۵ نمونه</td><td>با <code>internal:calendar.html</code> برای صفحات داخلی؛ Ctrl+1..9</td></tr>
+  <tr><td>ورود برنا</td><td>خاموش</td><td>فعالسازی پایش/ورود خودکار پورتال</td></tr>
+  <tr><td>ChatOne</td><td>—</td><td>کلید/مدل/شناسهٔ دستیار بازارگاه</td></tr>
+</table>
+
+<h2>۶. میانبرها و رفتارهای کلیدی</h2>
+<table>
+  <tr><th>کنش</th><th>رفتار</th></tr>
+  <tr><td>کلیک/Enter روی آواتار</td><td>باز/بستن پنل چت (درگ فقط جابهجایی است، پنل نمیبازد)</td></tr>
+  <tr><td>Ctrl+1..9</td><td>باز کردن آیتمهای نوار میانبر به ترتیب</td></tr>
+  <tr><td>کلیک وسط روی میانبر</td><td>باز شدن در تب پسزمینه</td></tr>
+  <tr><td>Escape</td><td>بستن مودالها/پنجرهها/منوها و لغو فرم تسک</td></tr>
+  <tr><td>Enter در افزودن سریع</td><td>تسک فوری بدون مدل (اولویت متوسط)</td></tr>
+  <tr><td>کلیک روی تاریخ</td><td>پنجرهٔ تقویم شمسی؛ ⤢ تمامصفحه</td></tr>
+  <tr><td>دکمهٔ عملیات در حال اجرا</td><td>دووضعیتی «⏹ توقف» + حفظ کش پوشههای تمامشده</td></tr>
+  <tr><td>منوی زمینهٔ دسکتاپ</td><td>باز کردن پوشهٔ پروژه (file://) یا فیلتر همان پروژه در فهرست</td></tr>
+</table>
+
+<h2>۷. فهرست فایلهای پروژه</h2>
+<table>
+  <tr><th>مسیر</th><th>نقش</th></tr>
+  <tr><td><code>manifest.json</code></td><td>MV3؛ newtab override؛ worker برنا؛ مجوزها (host: localhost، 127.0.0.1، irangpu؛ optional: borna.wan.local)</td></tr>
+  <tr><td><code>newtab.html / styles.css</code></td><td>پوستهٔ کامل رابط و تمها</td></tr>
+  <tr><td><code>js/app.js</code></td><td>منطق اصلی (نماها، گفتگو، اسکن، کارتابل، تاریخچه، سلامت)</td></tr>
+  <tr><td><code>js/opencode.js</code></td><td>دروازهٔ OpenCode</td></tr>
+  <tr><td><code>js/borna*.js</code> + <code>borna-access.html</code></td><td>یکپارچگی پورتال برنا و جریان مجوز</td></tr>
+  <tr><td><code>js/jalali.js / calendar.js / calendar.html/css</code></td><td>زیرسیستم تقویم شمسی</td></tr>
+  <tr><td><code>js/storage.js</code></td><td>پوشش ذخیرهسازی + پیشفرضها</td></tr>
+  <tr><td><code>tools/mock-opencode.js</code></td><td>سرور شبیهساز تست</td></tr>
+  <tr><td><code>tools/make_icons.py</code></td><td>تولید آیکونها</td></tr>
+  <tr><td><code>docs/</code></td><td>همین مجموعهٔ مستندات</td></tr>
+</table>
+
+<div class="card tip"><b>نگهداری این مستندات:</b> با هر تغییر ساختاری (کلید storage جدید، endpoint جدید، فایل جدید) جدولهای این صفحه و «قراردادهای داده» در سند مهندسی را بهروز کنید؛ تاریخ سرصفحه نشانگر آخرین بازبینی است.</div>
+
+<section class="card">
+  <h2>۸. داده‌های OKR و عامل</h2>
+  <dl>
+    <dt><code>okrGoals</code></dt><dd>هدف‌ها با شناسه، عنوان، مهلت و شاخص‌های دارای مقدار فعلی، مقدار هدف و واحد. مهلت جدید به شکل تاریخ میلادی ISO ذخیره و به‌صورت شمسی نمایش داده می‌شود.</dd>
+    <dt><code>goalAgents</code></dt><dd>پیکربندی، شناسهٔ هدف، وضعیت اجرا، درخواست بازبینی، سوابق پردازش، گزارش زمان‌دار و خروجی‌های متنی هر عامل.</dd>
+    <dt><code>tasks</code></dt><dd>مسائل عامل می‌توانند شناسهٔ هدف و شاخص، شناسهٔ محدودهٔ ساخت و تأییدهای مرتبط با OKR را داشته باشند.</dd>
+  </dl>
+</section>
+</main>
+</body>
+</html>

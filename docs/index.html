@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مستندات دستیار هوشمند تب جدید — خانه</title>
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<header class="doc-head">
+  <div class="wrap">
+    <h1>مستندات دستیار هوشمند تب جدید</h1>
+    <p>افزونه کروم (Manifest V3) · نسخهٔ ۱.۰.۱ · مستندات v1.1.0 · بهروزرسانی: ۷ آذر ۱۴۰۵</p>
+  </div>
+</header>
+<nav class="doc-nav">
+  <div class="wrap">
+    <a href="index.html" aria-current="page">خانه</a>
+    <a href="architecture.html">معماری</a>
+    <a href="engineering.html">مهندسی نرمافزار</a>
+    <a href="reference.html">مرجع فنی</a>
+    <a href="changelog.html">گزارش تغییرات</a>
+    <a href="../README.md">README پروژه</a>
+  </div>
+</nav>
+<main class="wrap">
+
+  <h2>معرفی</h2>
+  <p>این افزونه صفحهٔ «تب جدید» کروم را با یک <b>داشبورد شخصی محلی</b> جایگزین میکند که حول سه محور ساخته شده است:</p>
+  <ul>
+    <li><b>مدیریت مسائل و پروژهها:</b> فهرست موارد با اولویت چهار سطحی (فوری/مهم/متوسط/معمولی)، برچسب پروژه، سررسید شمسی، فیلترهای وضعیت/اولویت/پروژه و باگلاگ ماندگار.</li>
+    <li><b>دستیار گفتگو:</b> دو موتور قابل انتخاب — <b>OpenCode</b> (سرور محلی با ابزار و جلسات) و <b>دستیار تخصصی بازارگاه (ChatOne)</b> — با تبهای گفتگوی موازی، حالت «تسک جدید» و ثبت خودکار تسک از دل گفتگو.</li>
+    <li><b>پایش و یکپارچگی:</b> اسکن پروژهها و کارتابل ورودی <code>00-inbox</code> توسط agent فقطخواندنی/مجاز، ساخت مهارتهای <code>project-&lt;slug&gt;</code>، مانیتورینگ سلامت میانبرها، پایش پورتال <b>برنا</b> (ورود خودکار MikroTik) و تقویم شمسی کامل.</li>
+    <li><b>مدیر فایل هوشمند:</b> ناوبری فایلها در نمای دسکتاپ با ۴ عملیات AI (خلاصه، تبدیل فرمت، سوال، سازماندهی) و پنل نتیجه با کپی/ثبت تسک.</li>
+  </ul>
+  <div class="card note"><b>اصل طراحی محور:</b> «حریم خصوصی بهصورت پیشفرض» — صفحهٔ اصلی خلوت است و هیچ عنوان تسکی نمایش نمیدهد؛ دادهها فقط در <code>chrome.storage.local</code> همین مرورگر میمانند و بدون اجازهٔ صریح، هیچ درخواستی به سرویسهای شخص ثالث ارسال نمیشود.</div>
+
+  <h2>فهرست مستندات</h2>
+  <table>
+    <tr><th>سند</th><th>مخاطب</th><th>محتوا</th></tr>
+    <tr><td><a href="architecture.html">معماری سیستم</a></td><td>معمار / توسعهدهندهٔ جدید</td><td>لایهها، اجزا، جریانهای داده (گفتگو، اسکن، کارتابل، برنا)، ماشینهای وضعیت و تصمیمات معماری</td></tr>
+    <tr><td><a href="engineering.html">مهندسی نرمافزار</a></td><td>توسعهدهنده / نگهدارنده</td><td>ساختار کد، قراردادهای داده، مدیریت خطا و همروندی، امنیت، تست، بدهی فنی و نقشهٔ راه</td></tr>
+    <tr><td><a href="reference.html">مرجع فنی</a></td><td>همه</td><td>کلیدهای ذخیرهسازی، APIهای مصرفی، شناسههای DOM، تنظیمات و میانبرها</td></tr>
+  </table>
+
+  <h2>اجزای اصلی در یک نگاه</h2>
+  <div class="layer">
+    <div class="layer-title">لایهٔ رابط (newtab.html + styles.css)</div>
+    <div class="boxes">
+      <div class="box"><b>صفحهٔ اصلی</b>خیرش زمانی، تمرکز امروز، تقویم مینی، جلسات Nexus، افزودن سریع</div>
+      <div class="box"><b>داشبورد</b>آمار باز/انجامشده/فوری/گذشته از سررسید</div>
+      <div class="box"><b>فهرست موارد</b>فرم تسک، فیلترها، ادغام و اتصال</div>
+      <div class="box"><b>نمای دسکتاپ</b>شبکهٔ پوشههای پروژه + پنجرهٔ پروژه</div>
+      <div class="box"><b>پنل گفتگو</b>آواتار شناور، تبها، انتخاب دستیار</div>
+      <div class="box"><b>پنجره گزارش فعالیتها</b>جزئیات اسکن + لاگ رویدادها</div>
+      <div class="box"><b>تقویم شمسی</b>پنجرهٔ درونصفحه + صفحهٔ مستقل</div>
+    </div>
+  </div>
+  <div class="arrow">⬍ fetch / chrome.runtime.sendMessage / chrome.storage</div>
+  <div class="layer">
+    <div class="layer-title">لایهٔ منطق (js/)</div>
+    <div class="boxes">
+      <div class="box"><b>app.js</b>~۳۷۰۰ خط؛ همهٔ منطق UI، گفتگو، اسکن، کارتابل، تاریخچه، سلامت میانبرها</div>
+      <div class="box"><b>opencode.js</b>کلاینت REST سرور OpenCode (Basic Auth، polling پاسخ)</div>
+      <div class="box"><b>borna.js + borna-worker.js</b>پایش پورتال برنا و ورود خودکار از service worker</div>
+      <div class="box"><b>borna-access.js/html</b>جریان اعطای مجوز دامنهٔ برنا</div>
+      <div class="box"><b>jalali.js + calendar.js</b>تبدیل/رندر تقویم جلالی با Intl</div>
+      <div class="box"><b>storage.js</b>پوشش chrome.storage با fallback به localStorage</div>
+    </div>
+  </div>
+  <div class="arrow">⬇ HTTP</div>
+  <div class="layer">
+    <div class="layer-title">سرویسهای بیرونی</div>
+    <div class="boxes">
+      <div class="box"><b>سرور OpenCode V2</b><code>http://localhost:4096</code> یا سرویس مشترک (مثلاً <code>127.0.0.1:28894</code>)</div>
+      <div class="box"><b>ChatOne / بازارگاه</b><code>services.irangpu.com/v1/assistants</code></div>
+      <div class="box"><b>پورتال برنا</b><code>http://borna.wan.local</code> (MikroTik)</div>
+    </div>
+  </div>
+
+  <h2>راهاندازی سریع</h2>
+  <ol>
+    <li>سرور OpenCode را اجرا کنید (<code>opencode serve</code> یا سرویس مشترک) و آدرس/رمز را در تنظیمات افزونه وارد کنید.</li>
+    <li>در <code>chrome://extensions</code> حالت Developer را روشن و پوشهٔ <code>Addon</code> را Load unpacked کنید.</li>
+    <li>مسیر پوشهٔ پروژهها را در تنظیمات بدهید تا اسکن پروژهها، کارتابل و نمای دسکتاپ فعال شوند.</li>
+    <li>اختیاری: کلید ChatOne/دستیار بازارگاه، اطلاعات ورود برنا و میانبرهای شخصی.</li>
+  </ol>
+  <div class="card tip"><b>برای تست بدون سرور واقعی:</b> <code>node tools/mock-opencode.js</code> را اجرا کنید (متغیر <code>MOCK_DELAY</code> برای شبیهسازی استریم).</div>
+
+<section class="card">
+  <h2>میزکار در نسخهٔ ۱٫۲٫۰</h2>
+  <p>میزکار چهار بخش پروژه‌ها، OKR، CBI و Agentic دارد. جست‌وجو بر اساس بخش فعال عمل می‌کند. عامل‌ها هنگام باز بودن صفحهٔ افزونه کار می‌کنند و برای ثبت پیشرفت یا یادداشت، درخواست بازبینی می‌فرستند.</p>
+  <p><a href="../README.md">راهنمای استفاده و گردش کار عامل</a> · <a href="changelog.html">تغییرات نسخه</a></p>
+</section>
+</main>
+</body>
+</html>
