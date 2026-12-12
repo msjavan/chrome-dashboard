@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
-  "name": "دستیار هوشمند تب جدید",
-  "version": "1.2.0",
+  "name": "دستیار هوشمند برنا",
+  "version": "1.8.0",
   "description": "صفحه تب جدیدی که مهمترین مسائل شما را یادآوری میکند و امکان پرسش مستقیم از OpenCode را فراهم میکند.",
   "chrome_url_overrides": {
     "newtab": "newtab.html"

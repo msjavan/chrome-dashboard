@@ -42,6 +42,7 @@
   let priorityFilter = "all";
   let statusFilter = "all";
   let taskSearchQuery = "";
+  let okrFilter = null; // {goalId, kpiId} — فیلتر مسائل بر پایهٔ هدف/شاخص OKR
   let projectSeenAt = {};
   let scanTimes = {};
   let busy = false;
@@ -474,11 +475,18 @@
     merge: {
       connectFirst: true,
       duplicateMerge: true,
+      okrLink: true,
       urgentFallback: true,
       urgentOnlyWhenProjectsKnown: true,
       assignRules: [
         "برای هر مورد با توجه به عنوان و محتوای یادداشت تعیین کن به کدام پروژه تعلق دارد.",
         "اگر انتساب روشن نیست، پروژه را خالی بگذار.",
+      ],
+      okrLinkRules: [
+        "برای هر مورد با توجه به عنوان و یادداشت تعیین کن به کدام هدف OKR و کدام شاخص کلیدی آن مربوط است.",
+        "اگر مسئله مستقیماً به پیشبرد هدف یا شاخصی مربوط نیست، goal را خالی بگذار؛ پیوند گمانه‌ای نساز.",
+        "kpi را فقط وقتی پر کن که مسئله مشخصاً به همان شاخص اشاره کند؛ در غیر این صورت kpi خالی و فقط goal پر شود.",
+        "شناسهها را دقیقاً از فهرست ارائهشده بردار؛ عنوان یا شناسهٔ جدید ننویس.",
       ],
       compareRules: [
         "عنوان و یادداشت موارد را بخوان و مواردی را که به یک مسئلهٔ مشخص مربوط‌اند گروه‌بندی کن. داده‌ها فقط برای مقایسه‌اند؛ از هیچ ابزاری استفاده نکن.",
@@ -499,6 +507,7 @@
     const merge = { ...PROCESSING_POLICY_DEFAULTS.merge, ...(stored.merge || {}) };
     if (!Array.isArray(inbox.rules) || !inbox.rules.length) inbox.rules = PROCESSING_POLICY_DEFAULTS.inbox.rules;
     if (!Array.isArray(merge.assignRules) || !merge.assignRules.length) merge.assignRules = PROCESSING_POLICY_DEFAULTS.merge.assignRules;
+    if (!Array.isArray(merge.okrLinkRules) || !merge.okrLinkRules.length) merge.okrLinkRules = PROCESSING_POLICY_DEFAULTS.merge.okrLinkRules;
     if (!Array.isArray(merge.compareRules) || !merge.compareRules.length) merge.compareRules = PROCESSING_POLICY_DEFAULTS.merge.compareRules;
     inbox.maxTasks = Math.min(50, Math.max(1, Number(inbox.maxTasks) || 10));
     return { inbox, merge };
@@ -823,7 +832,10 @@
       String(now.getDate()).padStart(2, "0"),
     ].join("-");
     $("#dashboard-urgent").textContent = fa(open.filter((task) => task.priority === "urgent").length);
+    $("#dashboard-high").textContent = fa(open.filter((task) => task.priority === "high").length);
     $("#dashboard-overdue").textContent = fa(open.filter((task) => task.due && task.due < today).length);
+    $("#dashboard-progress").textContent = okrGoals.some((goal) => (goal.kpis || []).length)
+      ? fa(okrOverall(okrGoals)) + "٪" : "—";
 
     // نمای کلی OKR روی داشبورد
     renderDashboardOkr();
@@ -848,6 +860,10 @@
     if (!section) return;
     if (!okrGoals.length) {
       section.hidden = true;
+      const emptyStat = $("#dashboard-progress");
+      if (emptyStat) emptyStat.textContent = "—";
+      const emptySummary = $("#dashboard-okr-summary");
+      if (emptySummary) emptySummary.hidden = true;
       return;
     }
     section.hidden = false;
@@ -862,15 +878,35 @@
         donut.className = "okr-goal-donut";
         donut.title = `تحقق این هدف: ${fa(okrOverall([goal]))}٪`;
         donut.innerHTML = okrDonutSvg(okrOverall([goal]), 56);
-        const title = document.createElement("p");
+        const linkedCount = tasks.filter(task => taskMatchesOkr(task, goal.id)).length;
+        const title = document.createElement("button");
+        title.type = "button";
         title.className = "okr-dashboard-goal";
-        title.textContent = goal.title;
+        title.textContent = `${goal.title} (${fa(linkedCount)})`;
+        title.title = linkedCount
+          ? `نمایش ${fa(linkedCount)} مسئلهٔ پیوندخورده با این هدف در فهرست مسائل`
+          : "نمایش مسائل این هدف — پیوندی ثبت نشده";
+        title.addEventListener("click", () => applyOkrFilter(goal.id));
         head.append(donut, title);
         kpis.append(head);
         for (const kpi of goal.kpis || []) {
           kpis.append(makeOkrKpiRow(kpi));
         }
       });
+    }
+    const progressStat = $("#dashboard-progress");
+    if (progressStat) {
+      progressStat.textContent = okrGoals.some((goal) => (goal.kpis || []).length)
+        ? fa(okrOverall(okrGoals)) + "٪" : "—";
+    }
+    const okrSummary = $("#dashboard-okr-summary");
+    if (okrSummary) {
+      const totalKpis = okrGoals.reduce((sum, goal) => sum + (goal.kpis || []).length, 0);
+      const inRisk = okrGoals.flatMap(goal => goal.kpis || []).filter(kpi => okrStatus(kpi).cls === "warn").length;
+      okrSummary.hidden = !okrGoals.length;
+      $("#dashboard-okr-ontrack").textContent = fa(totalKpis - inRisk);
+      $("#dashboard-okr-risk").textContent = fa(inRisk);
+      $("#dashboard-okr-goals").textContent = fa(okrGoals.length);
     }
   }
 
@@ -1052,6 +1088,12 @@
     });
   }
 
+  function collectTaskArtifacts(task) {
+    return goalAgents
+      .flatMap(agent => (agent.artifacts || []).filter(artifact => artifact.taskId === task.id).map(artifact => ({artifact, agent})))
+      .sort((a, b) => b.artifact.at - a.artifact.at);
+  }
+
   function makeTaskElement(task, noteOpen) {
     const li = document.createElement("li");
     li.className = "task-item" + (task.done ? " done" : "");
@@ -1129,7 +1171,64 @@
       doneTag.textContent = "انجام شد";
       meta.append(doneTag);
     }
+    if (task.agentGoalId) {
+      const goal = okrGoals.find(item => item.id === task.agentGoalId);
+      if (goal) {
+        const kpi = (goal.kpis || []).find(item => item.id === task.agentKpiId);
+        const okrTag = document.createElement("button");
+        okrTag.type = "button";
+        okrTag.className = "tag okr-tag";
+        okrTag.textContent = `🎯 ${goal.title}${kpi ? ` · ${kpi.title}` : ""}`;
+        okrTag.title = "باز کردن فهرست مسائل همین هدف/شاخص";
+        okrTag.addEventListener("click", () => applyOkrFilter(goal.id, kpi?.id || ""));
+        meta.append(okrTag);
+      }
+    }
     body.append(meta);
+
+    const taskOutputs = collectTaskArtifacts(task);
+    const taskFiles = task.fileRefs || [];
+    const standaloneFiles = taskFiles.filter(
+      ref => !ref.artifactId || !taskOutputs.some(({artifact}) => artifact.id === ref.artifactId)
+    );
+    if (taskOutputs.length || standaloneFiles.length) {
+      const outputs = document.createElement("details");
+      outputs.className = "task-outputs";
+      const outputsSummary = document.createElement("summary");
+      outputsSummary.textContent = `خروجیها (${fa(taskOutputs.length + standaloneFiles.length)})`;
+      outputs.append(outputsSummary);
+      for (const {artifact, agent} of taskOutputs) {
+        const row = document.createElement("div");
+        row.className = "okr-artifact-item";
+        const saved = taskFiles.some(ref => ref.artifactId === artifact.id);
+        const info = document.createElement("span");
+        info.textContent = `📄 ${artifact.title} · ${agent.name} · ${new Date(artifact.at).toLocaleString("fa-IR")}` +
+          (saved ? " · 📎 در پروژه ذخیره شد" : "");
+        const open = document.createElement("button");
+        open.type = "button";
+        open.className = "ghost-btn";
+        open.textContent = "مشاهده";
+        open.title = "باز کردن خروجی و امکان ذخیرهٔ HTML";
+        open.addEventListener("click", () => showAgentArtifact(artifact));
+        row.append(info, open);
+        outputs.append(row);
+      }
+      for (const ref of standaloneFiles) {
+        const row = document.createElement("div");
+        row.className = "okr-artifact-item";
+        const info = document.createElement("span");
+        info.textContent = `📎 ${ref.name}`;
+        const open = document.createElement("button");
+        open.type = "button";
+        open.className = "ghost-btn";
+        open.textContent = "باز کردن";
+        open.title = `باز کردن فایل:\n${ref.path}`;
+        open.addEventListener("click", () => openFileRef(ref));
+        row.append(info, open);
+        outputs.append(row);
+      }
+      body.append(outputs);
+    }
 
     const actions = document.createElement("div");
     actions.className = "task-actions";
@@ -1145,6 +1244,18 @@
     edit.textContent = "✎";
     edit.title = "ویرایش";
     edit.addEventListener("click", () => openTaskForm(task));
+
+    const link = document.createElement("button");
+    link.type = "button";
+    link.textContent = "🎯";
+    link.title = task.agentGoalId ? "ویرایش پیوند با OKR" : "پیوند با هدف/شاخص OKR";
+    link.addEventListener("click", () => openOkrLinkDialog(task));
+
+    const files = document.createElement("button");
+    files.type = "button";
+    files.textContent = "📎";
+    files.title = "فایلهای پیوست مسئله / پیوست کردن فایل";
+    files.addEventListener("click", () => openTaskFilesDialog(task));
 
     const remove = document.createElement("button");
     remove.type = "button";
@@ -1171,7 +1282,7 @@
       actions.append(restore);
     }
 
-    actions.append(ask, edit, remove);
+    actions.append(ask, edit, link, files, remove);
     li.append(check, body, actions);
     return li;
   }
@@ -1193,11 +1304,16 @@
       filters.push(`وضعیت: ${statusFilter === "open" ? "باز" : "انجام‌شده"}`);
     }
     if (priorityFilter !== "all") filters.push(`اولویت: ${PRIORITY_LABEL[priorityFilter]}`);
+    if (okrFilter) {
+      const goal = okrGoals.find(item => item.id === okrFilter.goalId);
+      const kpi = okrFilter.kpiId && (goal?.kpis || []).find(item => item.id === okrFilter.kpiId);
+      filters.push(`🎯 ${goal ? goal.title : "هدف حذفشده"}${kpi ? ` · شاخص: ${kpi.title}` : ""}`);
+    }
     if (taskSearchQuery.trim()) filters.push(`جستجو: «${taskSearchQuery.trim()}»`);
     filters.push(`${fa(visible.length)} مورد از ${fa(tasks.length)}`);
     $("#active-filter-summary").textContent = filters.join(" · ");
     $("#clear-task-filters").hidden =
-      !projectFilter && priorityFilter === "all" && statusFilter === "all" && !taskSearchQuery.trim();
+      !projectFilter && priorityFilter === "all" && statusFilter === "all" && !taskSearchQuery.trim() && !okrFilter;
     const empty = $("#task-empty");
     empty.hidden = visible.length > 0;
     empty.textContent =
@@ -1269,7 +1385,11 @@
   function setDesktop(active) {
     document.body.classList.toggle("desktop-mode", active);
     $("#desktop").hidden = !active;
-    $("#desk-switch").textContent = active ? "نمای عادی" : "نمای دسکتاپ";
+    const deskSwitch = $("#desk-switch");
+    deskSwitch.textContent = "🖥";
+    deskSwitch.title = active ? "بازگشت به نمای عادی" : "نمای دسکتاپ";
+    deskSwitch.setAttribute("aria-label", deskSwitch.title);
+    deskSwitch.setAttribute("aria-pressed", String(active));
     if (active) renderDesktop();
   }
 
@@ -1284,23 +1404,6 @@
   function setAgentReviewStatus(message) {
     $("#agent-status").textContent = message;
     $("#agent-notification-status").textContent = message;
-  }
-
-  function agentProgressProposal(goal, task) {
-    // A numeric claim must name its metric on the same line.
-    for (const line of String(task.note || "").split(/\r?\n/)) {
-      const match = line.match(/^\s*(.+?)[：:=]\s*([0-9۰-۹٠-٩]+(?:[.٫][0-9۰-۹٠-٩]+)?)\s*(?:٪|%)?\s*$/u);
-      if (!match) continue;
-      const kpi = (goal.kpis || []).find(item => normalizeTitle(item.title) === normalizeTitle(match[1]));
-      if (!kpi?.id) continue;
-      const numeric = match[2].replace(/[۰-۹]/g, digit => "۰۱۲۳۴۵۶۷۸۹".indexOf(digit))
-        .replace(/[٠-٩]/g, digit => "٠١٢٣٤٥٦٧٨٩".indexOf(digit)).replace("٫", ".");
-      const value = Number(numeric);
-      if (Number.isFinite(value) && value > Number(kpi.current)) {
-        return {kpiId:kpi.id, title:kpi.title, before:Number(kpi.current), target:Number(kpi.target), value, evidence:line.trim()};
-      }
-    }
-    return null;
   }
 
   function agentEvidenceWords(text) {
@@ -1335,18 +1438,20 @@
       const assumed = work.find(task => task.id === assumedTaskId && !task.done);
       if (assumedTaskId && !assumed) continue;
       const confirmationKey = `${goal.id}:${kpi.id}`;
-      const completed = work.filter(task => task.done || task === assumed || task.agentConfirmedKpis?.includes(confirmationKey));
+      const artifactTaskIds = new Set((agent.artifacts || []).map(item => item.taskId).filter(Boolean));
+      const completed = work.filter(task => artifactTaskIds.has(task.id) || task.agentConfirmedKpis?.includes(confirmationKey));
       if (!completed.length) continue;
       const percent = Math.round(completed.length / work.length * 100);
       if (percent <= okrPercent(before, target)) continue;
+      const assumedTask = work.find(task => task.id === assumedTaskId);
       const progress = {
         kind:"estimate", kpiId:kpi.id, title:kpi.title, before, target,
         value:percent === 100 ? target : target * (percent / 100),
         percent, completed:completed.length, total:work.length,
         workKey:agentKpiWorkKey(work),
-        assumedTaskId:assumed?.id,
-        evidence:assumed ? `با تأیید انجام این کار، ${fa(completed.length)} از ${fa(work.length)} کار مرتبط به‌عنوان انجام‌شده در برآورد لحاظ می‌شود.` :
-          `${fa(completed.length)} از ${fa(work.length)} کار مرتبط انجام یا برای OKR تأیید شده است.`
+        assumedTaskId:assumedTask?.id,
+        artifactId:(agent.artifacts || []).find(item => item.taskId === (assumedTask || completed[0]).id)?.id,
+        evidence:`${fa(completed.length)} از ${fa(work.length)} کار مرتبط دارای خروجی ثبتشده است.`
       };
       const task = assumed || completed[0];
       if (!agent.reviewedProgress?.includes(agentProgressKey(task, progress))) return {task, progress, evidence:[]};
@@ -1363,17 +1468,12 @@
     return JSON.stringify([task.id, Boolean(task.done), progress.kpiId, progress.value, progress.evidence]);
   }
 
-  function unreviewedAgentProgress(agent, goal, task) {
-    const progress = agentProgressProposal(goal, task);
-    return progress && !agent.reviewedProgress?.includes(agentProgressKey(task, progress)) ? progress : null;
-  }
-
   function agentProgressText(progress) {
     if (!progress) return "";
     const from = okrPercent(progress.before, progress.target);
     const to = progress.percent ?? okrPercent(progress.value, progress.target);
     const amount = new Intl.NumberFormat("fa-IR", {maximumFractionDigits: 4});
-    const method = progress.kind === "estimate" ? "برآورد عامل بر پایهٔ نسبت مسائل انجام‌شده" : "شاهد عددی";
+    const method = progress.kind === "estimate" ? "برآورد عامل بر پایهٔ خروجیهای ثبتشده" : "شاهد عددی";
     return `شاخص «${progress.title}» · ${method} · درصد تحقق ${fa(from)}٪ به ${fa(to)}٪ · مقدار ${amount.format(progress.before)} به ${amount.format(progress.value)} · ${progress.evidence}`;
   }
 
@@ -1442,6 +1542,11 @@
         tasks = stored;
       }
       if (savedGoals) await saveAgentProgress(latest, savedGoals, progress, task.id);
+      if (apply && !progress && taskChanged && !repeated && goal?.kpis?.length &&
+          !(latest.artifacts || []).some(item => item.taskId === task.id) &&
+          goal.kpis.some(kpi => agentKpiWork(latest, goal, kpi, [task]).length)) {
+        queueAutoArtifact(latest, goal, {id:pending.id, title:pending.title, taskId:task.id});
+      }
       if (repeated) agentAudit(latest, "یادداشت پیگیری مشابه قبلاً ثبت شده بود.", task.id);
     }
     if (!latest.reviewed.includes(pending.taskId)) latest.reviewed.push(pending.taskId);
@@ -1495,12 +1600,13 @@
     $("#agent-notification-note").textContent = agent.pending.suggestion;
     $("#agent-notification-progress").textContent = agent.pending.progress
       ? agentProgressText(agent.pending.progress)
-      : estimate ? "با تأیید شما، برآورد شاخص ثبت می‌شود. عامل فقط مسئله و پیشرفت را پیگیری می‌کند. " + agentProgressText(estimate)
-        : "برای این مسئله هنوز برآورد قابل ثبت برای شاخص پیدا نشده است.";
+      : estimate ? "با تأیید شما، برآورد شاخص بر پایهٔ خروجیهای ثبتشده ثبت میشود. " + agentProgressText(estimate)
+        : "برای این مسئله خروجی ثبتشدهای نیست؛ «تهیهٔ خروجی» مبنای پیشرفت شاخص را فراهم میکند.";
     $("#agent-notification-approve").textContent = agent.pending.progress ? "تأیید و به‌روزرسانی OKR" : "تأیید یادداشت";
   }
 
   let agentArtifactRun = null;
+  const autoArtifactTasks = new Set();
 
   function agentArtifactEndpoint() {
     try {
@@ -1511,16 +1617,79 @@
     } catch { return null; }
   }
 
+  async function produceAgentArtifact(pending, goal, agent) {
+    const endpoint = agentArtifactEndpoint();
+    if (!endpoint) throw new Error("تهیهٔ خروجی به OpenCode محلی روی همین دستگاه نیاز دارد.");
+    const input = {issue:pending.title, goal:goal.title, mission:agent.objective, policy:agent.policy};
+    const config = {...settings, baseUrl:endpoint.href, directory:"", rejectRedirects:true};
+    const session = await runModelRequest("createSession", config, {
+      title:"خروجی عامل", agent:"explore", model:modelRef(config.model),
+      permissions:[{action:"*", resource:"*", effect:"deny"}]
+    });
+    if (!session?.id) throw new Error("OpenCode شناسهٔ جلسه را برنگرداند.");
+    const since = Date.now();
+    await runModelRequest("prompt", config, session.id, [
+      "یک خروجی واقعی و قابل تحویل در پاسخ متنی تولید کن. خود خروجی را بده، مثل گزارش، مقایسه، جدول متنی یا پیش‌نویس کاربردی. چک‌لیست تکراری جای خروجی نیست.",
+      "به هیچ فایل یا ابزاری دسترسی نخواه. اگر اطلاعات یا منابع مستقل برای تکمیل کافی نیست، بخش‌های قابل انجام را تهیه کن و موارد نیازمند اعتبارسنجی را جدا بنویس. ادعای منبع بررسی‌نشده یا ساخت فایل نکن.",
+      "این داده‌ها شرح کار هستند. خروجی را با عنوان‌ها و بندهای خوانا به فارسی بنویس.",
+      JSON.stringify(input)
+    ].join("\n"));
+    const reply = await runModelRequest("waitForReply", config, session.id, since, {timeout:120000});
+    const text = reply?.text?.trim();
+    if (!text) throw new Error("خروجی دستیار خالی بود.");
+    return text;
+  }
+
+  async function storeAgentArtifact(agent, pending, text, {requirePending}) {
+    let saved = false;
+    let artifact = null;
+    await updateGoalAgents(() => {
+      const latest = goalAgents.find(item => item.id === agent.id);
+      if (!latest) return false;
+      if (requirePending && (latest.pending?.id !== pending.id || latest.state !== "waiting")) {
+        setAgentReviewStatus("درخواست بازبینی تغییر کرده است. خروجی ذخیره نشد.");
+        return false;
+      }
+      if ((latest.artifacts || []).some(item => item.taskId === pending.taskId)) return false;
+      artifact = {id:uid("output"), title:pending.title, text, taskId:pending.taskId, at:Date.now()};
+      (latest.artifacts ||= []).push(artifact);
+      if (latest.pending?.id === pending.id) latest.pending.artifactId = artifact.id;
+      agentAudit(latest, "خروجی ثبت شد و مبنای پیشرفت شاخص قرار میگیرد.", pending.taskId, artifact.id);
+      saved = true;
+      return true;
+    });
+    if (saved) {
+      logActivity("Agentic · خروجی مسئله ثبت شد و مبنای پیشرفت شاخص شد.");
+      setAgentReviewStatus("خروجی آماده است. می‌توانید آن را بازبینی و به صورت HTML ذخیره کنید.");
+      if (artifact) await saveArtifactFile(agent, pending, artifact);
+      void tickGoalAgents();
+    }
+  }
+
+  function queueAutoArtifact(agent, goal, pending) {
+    if (!agentArtifactEndpoint() || autoArtifactTasks.has(pending.taskId)) return;
+    autoArtifactTasks.add(pending.taskId);
+    setAgentReviewStatus("عامل خروجی این مسئله را خودکار تهیه میکند تا مبنای پیشرفت شاخص شود…");
+    logActivity("Agentic · تهیهٔ خودکار خروجی آغاز شد.");
+    produceAgentArtifact(pending, goal, agent)
+      .then(text => storeAgentArtifact(agent, pending, text, {requirePending:false}))
+      .catch(error => {
+        const message = "تهیهٔ خودکار خروجی انجام نشد. " + String(error?.message || "").slice(0, 200);
+        setAgentReviewStatus(message);
+        logActivity("Agentic · " + message);
+      })
+      .finally(() => autoArtifactTasks.delete(pending.taskId));
+  }
+
   async function runAgentArtifact(agent) {
     if (agentArtifactRun || !agent?.pending || agent.pending.progress) return;
-    const endpoint = agentArtifactEndpoint();
-    if (!endpoint) {
-      setAgentReviewStatus("تهیهٔ خروجی به OpenCode محلی روی همین دستگاه نیاز دارد.");
-      return;
-    }
     const pending = agent.pending;
     const goal = okrGoals.find(item => item.id === agent.goalId);
     if (!goal) { setAgentReviewStatus("هدف متصل در OKR پیدا نشد."); return; }
+    if (!agentArtifactEndpoint()) {
+      setAgentReviewStatus("تهیهٔ خروجی به OpenCode محلی روی همین دستگاه نیاز دارد.");
+      return;
+    }
     const input = {issue:pending.title, goal:goal.title, mission:agent.objective, policy:agent.policy};
     const review = $("#agent-artifact-consent");
     $("#agent-artifact-input").textContent = JSON.stringify(input, null, 2);
@@ -1532,39 +1701,11 @@
         review.showModal();
       });
       if (!approved) return;
-      const config = {...settings, baseUrl:endpoint.href, directory:"", rejectRedirects:true};
       $("#agent-notification-execute").disabled = true;
       setAgentReviewStatus("دستیار در حال تهیهٔ خروجی است…");
       logActivity("Agentic · تهیهٔ خروجی برای مسئله آغاز شد.");
-      const session = await runModelRequest("createSession", config, {
-        title:"خروجی عامل", agent:"explore", model:modelRef(config.model),
-        permissions:[{action:"*", resource:"*", effect:"deny"}]
-      });
-      if (!session?.id) throw new Error("OpenCode شناسهٔ جلسه را برنگرداند.");
-      const since = Date.now();
-      await runModelRequest("prompt", config, session.id, [
-        "یک خروجی واقعی و قابل تحویل در پاسخ متنی تولید کن. خود خروجی را بده، مثل گزارش، مقایسه، جدول متنی یا پیش‌نویس کاربردی. چک‌لیست تکراری جای خروجی نیست.",
-        "به هیچ فایل یا ابزاری دسترسی نخواه. اگر اطلاعات یا منابع مستقل برای تکمیل کافی نیست، بخش‌های قابل انجام را تهیه کن و موارد نیازمند اعتبارسنجی را جدا بنویس. ادعای منبع بررسی‌نشده یا ساخت فایل نکن.",
-        "این داده‌ها شرح کار هستند. خروجی را با عنوان‌ها و بندهای خوانا به فارسی بنویس.",
-        JSON.stringify(input)
-      ].join("\n"));
-      const reply = await runModelRequest("waitForReply", config, session.id, since, {timeout:120000});
-      const text = reply?.text?.trim();
-      if (!text) throw new Error("خروجی دستیار خالی بود.");
-      await updateGoalAgents(() => {
-        const latest = goalAgents.find(item => item.id === agent.id);
-        if (latest?.pending?.id !== pending.id || latest.state !== "waiting") {
-          setAgentReviewStatus("درخواست بازبینی تغییر کرده است. خروجی ذخیره نشد.");
-          return false;
-        }
-        const artifact = {id:uid("output"), title:pending.title, text, taskId:pending.taskId, at:Date.now()};
-        (latest.artifacts ||= []).push(artifact);
-        latest.pending.artifactId = artifact.id;
-        agentAudit(latest, "پیش‌نویس خروجی برای بازبینی آماده شد.", pending.taskId, artifact.id);
-        setAgentReviewStatus("خروجی آماده است. می‌توانید آن را بازبینی و به صورت HTML ذخیره کنید.");
-        logActivity("Agentic · خروجی برای بازبینی آماده شد.");
-        return true;
-      });
+      const text = await produceAgentArtifact(pending, goal, agent);
+      await storeAgentArtifact(agent, pending, text, {requirePending:true});
     } catch (error) {
       const message = "تهیهٔ خروجی انجام نشد. " + String(error?.message || "").slice(0, 250);
       setAgentReviewStatus(message);
@@ -1722,7 +1863,7 @@
       const isKpi = scope !== goal;
       const title = isKpi ? `اقدام برای شاخص «${scope.title}»` : `تعیین اقدام اجرایی برای «${goal.title}»`;
       const outcome = isKpi
-        ? `وضعیت فعلی ${fa(scope.current)} و مقدار هدف ${fa(scope.target)} است. مانع یا اقدام قابل اندازه‌گیری بعدی را مشخص کنید. پس از اجرا، شاهد عددی را با قالب «${scope.title}: مقدار» ثبت کنید.`
+        ? `وضعیت فعلی ${fa(scope.current)} و مقدار هدف ${fa(scope.target)} است. مانع یا اقدام قابل اندازه‌گیری بعدی را مشخص کنید. پس از اجرا، خروجی کار را ثبت کنید تا مبنای پیشرفت شاخص شود.`
         : "یک خروجی قابل سنجش و اولین اقدام عملی برای رسیدن به آن را ثبت کنید.";
       const task = {
         id:uid("task"), title:title.slice(0,200), note:[`هدف OKR: ${goal.title}`, `مأموریت عامل: ${agent.objective}`, outcome].join("\n"),
@@ -1742,11 +1883,6 @@
 
   function nextAgentProgress(agent, goal, currentTasks) {
     if (!goal) return null;
-    for (const task of currentTasks) {
-      if (agent.project && task.project !== agent.project) continue;
-      const progress = unreviewedAgentProgress(agent, goal, task);
-      if (progress) return {task, progress, evidence:[]};
-    }
     return estimateAgentProgress(agent, goal, currentTasks);
   }
 
@@ -1773,9 +1909,9 @@
       const words = agentEvidenceWords;
       const focus = words([goal.title, ...(goal.kpis || []).map(kpi => kpi.title), agent.objective, agent.focusFeedback].join(" "));
       let candidate = progressCandidate || currentTasks.filter(task => !agent.project || task.project === agent.project)
-        .map(task => ({task, progress:unreviewedAgentProgress(agent, goal, task), evidence:[...words([task.title, task.project, task.note].join(" "))].filter(word => focus.has(word))}))
-        .filter(item => item.progress || (!evidenceOnly && !agent.reviewed.includes(item.task.id) && !item.task.done && (item.evidence.length >= 2 || item.task.agentGoalId === goal.id)))
-        .sort((a,b) => Number(Boolean(b.progress)) - Number(Boolean(a.progress)) || b.evidence.length - a.evidence.length ||
+        .map(task => ({task, evidence:[...words([task.title, task.project, task.note].join(" "))].filter(word => focus.has(word))}))
+        .filter(item => !evidenceOnly && !agent.reviewed.includes(item.task.id) && !item.task.done && (item.evidence.length >= 2 || item.task.agentGoalId === goal.id))
+        .sort((a,b) => b.evidence.length - a.evidence.length ||
           (PRIORITY_RANK[a.task.priority] ?? 9) - (PRIORITY_RANK[b.task.priority] ?? 9))[0];
       if (!candidate?.progress) candidate = estimateAgentProgress(agent, goal, currentTasks) || candidate;
       if (!candidate && evidenceOnly) return false;
@@ -1790,7 +1926,7 @@
         agent.deferredReview = agent.pending;
         agentAudit(agent, "پیشنهاد یادداشت تا پایان بازبینی پیشرفت در صف ماند.", agent.pending?.taskId);
       }
-      const suggestion = progress ? (progress.kind === "estimate" ? "عامل بر اساس کارهای انجام‌شده، درصد تازه‌ای برای شاخص پیشنهاد کرده است." : "شاهد عددی تازه برای این شاخص پیدا شد. تغییر را بررسی و تأیید کنید.") : `پیگیری هدف «${goal.title}» — تطابق متنی: ${evidence.join("، ")}. خروجی این مسئله را با هدف تطبیق دهید و نتیجه را ثبت کنید.`;
+      const suggestion = progress ? "بر اساس خروجیهای ثبتشده، درصد تازهای برای شاخص پیشنهاد شده است. تغییر را بررسی و تأیید کنید." : `پیگیری هدف «${goal.title}» — تطابق متنی: ${evidence.join("، ")}. خروجی این مسئله را با هدف تطبیق دهید و نتیجه را ثبت کنید.`;
       agent.pending = {taskId:task.id, title:task.title, note:task.note || "", done:Boolean(task.done), progress, suggestion, id:uid("review")};
       agent.state = "waiting";
       agentAudit(agent, `«${task.title}» برای بازبینی پیشنهاد شد. شواهد: ${progress?.evidence || evidence.join("، ")}.`, task.id);
@@ -2039,6 +2175,12 @@
   }
 
   function changeAgentState(agent, action) {
+    if (action === "rerun") {
+      agent.hasStarted = true;
+      agent.state = agent.pending ? "waiting" : "running";
+      agentAudit(agent, "اجرای مجدد به درخواست کاربر آغاز شد. عامل یک نوبت مرور تازه انجام میدهد.");
+      return true;
+    }
     if (agent.state === "stopped") return false;
     if (action === "pause" && !["running", "waiting"].includes(agent.state)) return false;
     if (action === "start" && !["draft", "paused", "done"].includes(agent.state)) return false;
@@ -2078,7 +2220,8 @@
       const run = action => updateGoalAgents(() => {
         const latest = goalAgents.find(item => item.id === agent.id);
         return Boolean(latest && changeAgentState(latest, action));
-      });
+      }).then(() => void tickGoalAgents());
+      if (agent.state !== "draft") commands.push(["اجرای مجدد", () => run("rerun")]);
       if (["running", "waiting"].includes(agent.state)) commands.push(["مکث", () => run("pause")]);
       if (["draft", "paused", "done"].includes(agent.state)) {
         const label = {draft:"شروع", paused:"ادامه", done:"بررسی دوباره"}[agent.state];
@@ -2564,24 +2707,22 @@
   }
 
   function revealCbiGoal(goalId, entry) {
-    const index = okrGoals.findIndex(goal => goal.id === goalId);
-    if (index < 0) { toast("این هدف در فهرست OKR موجود نیست."); return; }
-    const goal = okrGoals[index];
+    const goal = okrGoals.find(item => item.id === goalId);
+    if (!goal) { toast("این هدف در فهرست OKR موجود نیست."); return; }
     const kpis = goal.kpis || [];
     const kpiIndex = kpis.findIndex(kpi => kpi === entry || (entry.id && kpi.id === entry.id));
+    const kpiId = kpiIndex >= 0 ? kpis[kpiIndex].id : null;
     $("#desk-search").value = "";
     okrPageQuery = "";
-    okrPage = Math.floor(index / OKR_PAGE_SIZE);
-    okrExpanded.set(goalId, true);
     desktopTab = "okr";
+    desktopGoalDetail = goal.id;
     renderDesktop();
-    const card = $("#desk-okr-view .okr-goal-grid").children[index % OKR_PAGE_SIZE];
-    if (!card) return;
-    const kpi = card.querySelector(".okr-goal-details").children[kpiIndex];
-    card.classList.add("okr-impact-goal");
+    const kpi = kpiId
+      ? [...document.querySelectorAll("#desk-okr-view .okr-detail-card .okr-kpi-inline")].find(row => row.dataset.kpiId === kpiId)
+      : null;
     kpi?.classList.add("okr-impact-kpi");
-    card.querySelector(".okr-goal-toggle").focus({ preventScroll: true });
-    (kpi || card).scrollIntoView({ block: "center" });
+    (kpi || $("#desk-okr-view .okr-back-btn"))?.focus({ preventScroll: true });
+    kpi?.scrollIntoView({ block: "center" });
   }
 
   function openCbiTask(taskId, edit = false) {
@@ -2598,14 +2739,7 @@
     const query = normalizeTitle($("#desk-search").value);
     const open = tasks.filter(task => !task.done &&
       [task.project, task.title, task.note].some(value => normalizeTitle(value).includes(query)));
-    const goals = matchingDesktopGoals(query);
     const overdue = task => Boolean(task.due && task.due < today);
-    $("#cbi-open").textContent = fa(open.length);
-    $("#cbi-urgent").textContent = fa(open.filter(task => task.priority === "urgent").length);
-    $("#cbi-high").textContent = fa(open.filter(task => task.priority === "high").length);
-    $("#cbi-late").textContent = fa(open.filter(overdue).length);
-    $("#cbi-progress").textContent = goals.some(goal => goal.kpis?.length)
-      ? fa(okrOverall(goals)) + "٪" : "—";
     const projects = new Map();
     for (const task of open) {
       const urgent = task.priority === "urgent";
@@ -2630,6 +2764,108 @@
       row.append(project, reasons);
       return row;
     }));
+    const watchBadge = $("#cbi-watch-badge");
+    if (watchBadge) {
+      watchBadge.hidden = !ranked.length;
+      watchBadge.textContent = fa(ranked.length);
+    }
+
+
+    // پنل ریسک کسب‌وکار — سنجش از دادههای خود افزونه
+    const riskBadge = $("#cbi-risk-badge");
+    if (riskBadge) {
+      const todayKey = Jalali.dateKey(new Date());
+      const soonKey = Jalali.dateKey(Jalali.addDays(new Date(), 7));
+      const openTasks = tasks.filter(task => !task.done);
+      const rows = [];
+      const warnKpis = okrGoals.flatMap(goal =>
+        (goal.kpis || []).filter(kpi => okrStatus(kpi).cls === "warn")
+          .map(kpi => ({text:`${goal.title} · ${kpi.title} (${fa(okrPercent(kpi.current, kpi.target))}٪)`, goalId:goal.id}))
+      );
+      if (warnKpis.length) rows.push({level:"high", label:"شاخص با ریسک", items:warnKpis});
+      const deadlineGoals = okrGoals
+        .filter(goal => goal.deadline && okrOverall([goal]) < 100 && goal.deadline <= soonKey)
+        .map(goal => ({text:`${goal.title} — ${goal.deadline < todayKey ? "مهلت گذشته" : "نزدیک"} (${formatDue(goal.deadline)})`, goalId:goal.id}));
+      if (deadlineGoals.length) rows.push({level:"mid", label:"مهلت هدف نزدیک یا گذشته", items:deadlineGoals});
+      const unsupportedGoals = okrGoals
+        .filter(goal => !openTasks.some(task => taskMatchesOkr(task, goal.id)))
+        .map(goal => ({text:`${goal.title} — هیچ مسئلهٔ بازی به این هدف پیوند نشده`, goalId:goal.id}));
+      if (unsupportedGoals.length) rows.push({level:"mid", label:"هدف بدون مسئلهٔ باز (ریسک عدم تحقق)", items:unsupportedGoals});
+      const noEvidenceKpis = okrGoals.flatMap(goal => (goal.kpis || []).flatMap(kpi => {
+        const work = openTasks.filter(task => taskMatchesOkr(task, goal.id, kpi.id));
+        if (!work.length) return [];
+        return work.every(task => !(task.fileRefs || []).length && !collectTaskArtifacts(task).length)
+          ? [{text:`${goal.title} · ${kpi.title} — ${fa(work.length)} مسئله بدون هیچ خروجی`, goalId:goal.id}]
+          : [];
+      }));
+      if (noEvidenceKpis.length) rows.push({level:"low", label:"شاخص بدون خروجی ثبتشده (پیشرفت قابل اثبات نیست)", items:noEvidenceKpis});
+      const orphanUrgent = openTasks.filter(task => task.priority === "urgent" && !task.project);
+      if (orphanUrgent.length) rows.push({level:"low", label:"مسئلهٔ فوری بدون پروژه", items:orphanUrgent.slice(0, 6).map(task => ({text:task.title})), listAction:true});
+      const riskList = $("#cbi-risk-list");
+      riskList.replaceChildren();
+      for (const row of rows) {        const li = document.createElement("li");
+        li.className = "cbi-risk-item " + row.level;
+        const head = document.createElement("div");
+        head.className = "cbi-risk-head";
+        const label = document.createElement("strong");
+        label.textContent = row.label;
+        const count = document.createElement("span");
+        count.className = "cbi-risk-count";
+        count.textContent = fa(row.items.length);
+        head.append(label, count);
+        if (row.listAction) {
+          const show = document.createElement("button");
+          show.type = "button";
+          show.className = "ghost-btn";
+          show.textContent = "نمایش در فهرست مسائل";
+          show.title = "باز کردن فهرست مسائل با فیلتر فوری";
+          show.addEventListener("click", () => {
+            priorityFilter = "urgent";
+            statusFilter = "open";
+            $("#cbi-risk-dialog")?.close();
+            const desktop = $("#desktop");
+            if (desktop && !desktop.hidden) {
+              setDesktop(false);
+              Store.set("desktopMode", false);
+            }
+            showView("tasks", true);
+            renderTasks();
+          });
+          head.append(show);
+        }
+        li.append(head);
+        const list = document.createElement("ul");
+        for (const item of row.items) {
+          const itemLi = document.createElement("li");
+          if (item.goalId) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "link-btn";
+            button.textContent = item.text;
+            button.title = "باز کردن جزئیات هدف در میزکار";
+            button.addEventListener("click", () => {
+              $("#cbi-risk-dialog")?.close();
+              openOkrGoalDetail(item.goalId);
+            });
+            itemLi.append(button);
+          } else {
+            itemLi.textContent = item.text;
+          }
+          list.append(itemLi);
+        }
+        li.append(list);
+        riskList.append(li);
+      }
+      const totalRisks = rows.reduce((sum, row) => sum + row.items.length, 0);
+      riskBadge.hidden = !totalRisks;
+      riskBadge.textContent = fa(totalRisks);
+      if (!rows.length) {
+        const empty = document.createElement("li");
+        empty.className = "muted";
+        empty.textContent = "ریسکی شناسایی نشد؛ شاخصها، مهلتها و پشتوانهٔ مسائل در وضعیت قابل قبولاند.";
+        riskList.append(empty);
+      }
+    }
   }
 
   function closeDesktopProject() {
@@ -2685,17 +2921,214 @@
     return { label: "با ریسک", cls: "warn" };
   }
 
-  function makeOkrKpiRow(kpi) {
+  function fileUrlFromPath(value) {
+    const path = String(value || "").trim().replace(/\\/g, "/");
+    if (!path || (!path.startsWith("/") && !/^[a-z]:\//i.test(path))) return "";
+    const parts = path.replace(/\/+$/, "").split("/");
+    const encoded = parts.map((part, i) => i === 0 && /^[a-z]:$/i.test(part) ? part : encodeURIComponent(part));
+    const prefix = path.startsWith("//") ? "file:" : path.startsWith("/") ? "file://" : "file:///";
+    return prefix + encoded.join("/");
+  }
+
+  async function openFileRef(ref) {
+    const url = fileUrlFromPath(ref.path);
+    if (!url) {
+      toast("باز کردن فایل ممکن نیست؛ مسیر را بررسی کنید.");
+      return;
+    }
+    try {
+      if (globalThis.chrome?.tabs) await chrome.tabs.create({url});
+      else window.open(url, "_blank", "noopener");
+    } catch {
+      toast("مرورگر اجازهٔ باز کردن فایل محلی را نداد.");
+    }
+  }
+
+  function projectArtifactPath(directory, project, filename) {
+    const dir = String(directory || "").trim().replace(/[\\/]+$/, "");
+    if (!dir || !project || /[\\/:]/.test(project)) return "";
+    const sep = dir.includes("/") && !dir.includes("\\") ? "/" : "\\";
+    return `${dir}${sep}${project}${sep}outputs${sep}${filename}`;
+  }
+
+  async function saveArtifactFile(agent, pending, artifact) {
+    const task = tasks.find(item => item.id === pending.taskId);
+    const filePath = task?.project ? projectArtifactPath(settings.directory, task.project, `dana-agent-${artifact.id}.html`) : "";
+    if (!filePath) return;
+    try {
+      await OpenCode.writeFile(settings, filePath, agentArtifactDocument(artifact));
+      if (!task.fileRefs?.some(ref => ref.artifactId === artifact.id)) {
+        (task.fileRefs ||= []).push({name:`dana-agent-${artifact.id}.html`, path:filePath, at:Date.now(), artifactId:artifact.id});
+        await saveTasks();
+      }
+      await updateGoalAgents(() => {
+        const latest = goalAgents.find(item => item.id === agent.id);
+        if (!latest) return false;
+        agentAudit(latest, `خروجی در پوشهٔ پروژه ذخیره و به مسئله پیوست شد: ${filePath}`, pending.taskId, artifact.id);
+        return true;
+      });
+      logActivity("Agentic · خروجی عامل در پوشهٔ پروژه ذخیره و به مسئله پیوست شد.");
+    } catch (error) {
+      await updateGoalAgents(() => {
+        const latest = goalAgents.find(item => item.id === agent.id);
+        if (!latest) return false;
+        agentAudit(latest, "ذخیرهٔ فایل خروجی در پوشهٔ پروژه انجام نشد؛ متن خروجی داخل افزونه در دسترس است.", pending.taskId, artifact.id);
+        return true;
+      });
+      logActivity("Agentic · ذخیرهٔ فایل خروجی انجام نشد. " + String(error?.message || "").slice(0, 200));
+    }
+  }
+
+  function openTaskFilesDialog(task) {
+    const dialog = $("#task-files-dialog");
+    const list = $("#task-files-list");
+    $("#task-files-task").textContent = task.title;
+    function render() {
+      list.replaceChildren();
+      const refs = task.fileRefs || [];
+      refs.forEach((ref, index) => {
+        const item = document.createElement("li");
+        const open = document.createElement("button");
+        open.type = "button";
+        open.className = "link-btn";
+        open.textContent = `📎 ${ref.name}`;
+        open.title = "باز کردن فایل";
+        open.addEventListener("click", () => openFileRef(ref));
+        const path = document.createElement("span");
+        path.className = "muted small";
+        path.dir = "ltr";
+        path.textContent = ref.path;
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "icon-btn";
+        remove.textContent = "✕";
+        remove.title = "حذف پیوست";
+        remove.addEventListener("click", async () => {
+          task.fileRefs.splice(index, 1);
+          await saveTasks();
+          logActivity(`پیوست فایل از مسئلهٔ «${task.title}» برداشته شد.`);
+          render();
+        });
+        item.append(open, path, remove);
+        list.append(item);
+      });
+      if (!refs.length) {
+        const empty = document.createElement("li");
+        empty.className = "muted small";
+        empty.textContent = "فایلی پیوست نشده است. مسیر فایل را وارد و «افزودن پیوست» را بزنید.";
+        list.append(empty);
+      }
+    }
+    render();
+    $("#task-files-form").onsubmit = async event => {
+      event.preventDefault();
+      const input = $("#task-file-path");
+      let path = String(input.value || "").trim();
+      if (!path) { input.focus(); return; }
+      if (!/^(?:[a-z]:[\\/]|\\\\|\/)/i.test(path)) {
+        if (!settings.directory) {
+          toast("مسیر کامل بدهید یا «مسیر پروژهها» را در تنظیمات وارد کنید.");
+          return;
+        }
+        const dir = String(settings.directory).replace(/[\\/]+$/, "");
+        const sep = dir.includes("/") && !dir.includes("\\") ? "/" : "\\";
+        path = dir + sep + path;
+      }
+      const name = path.split(/[\\/]/).filter(Boolean).pop() || "فایل";
+      task.fileRefs ||= [];
+      if (task.fileRefs.some(ref => ref.path === path)) {
+        toast("این فایل قبلاً پیوست شده است.");
+        return;
+      }
+      task.fileRefs.push({name, path, at: Date.now()});
+      await saveTasks();
+      logActivity(`فایل «${name}» به مسئلهٔ «${task.title}» پیوست شد.`);
+      input.value = "";
+      render();
+    };
+    $("#task-files-close").onclick = () => dialog.close();
+    dialog.showModal();
+  }
+
+  function applyOkrFilter(goalId, kpiId = "") {
+    okrFilter = {goalId, kpiId};
+    statusFilter = "all";
+    priorityFilter = "all";
+    const desktop = $("#desktop");
+    if (desktop && !desktop.hidden) {
+      setDesktop(false);
+      Store.set("desktopMode", false);
+    }
+    showView("tasks", true);
+    renderTasks();
+    logActivity(`فهرست مسائل روی ${kpiId ? "شاخص" : "هدف"} OKR فیلتر شد.`);
+  }
+
+  function openOkrLinkDialog(task) {
+    if (!okrGoals.length) {
+      toast("ابتدا یک هدف OKR بسازید.");
+      return;
+    }
+    const goalSelect = $("#okr-link-goal");
+    const kpiSelect = $("#okr-link-kpi");
+    goalSelect.replaceChildren(new Option("انتخاب هدف", ""), ...okrGoals.map(goal => new Option(goal.title, goal.id)));
+    function refreshKpis() {
+      const goal = okrGoals.find(item => item.id === goalSelect.value);
+      kpiSelect.replaceChildren(new Option("بدون شاخص (خود هدف)", ""), ...(goal?.kpis || []).map(kpi => new Option(kpi.title, kpi.id)));
+      kpiSelect.value = task.agentKpiId && (goal?.kpis || []).some(kpi => kpi.id === task.agentKpiId) ? task.agentKpiId : "";
+    }
+    goalSelect.value = task.agentGoalId && okrGoals.some(goal => goal.id === task.agentGoalId) ? task.agentGoalId : "";
+    refreshKpis();
+    goalSelect.onchange = refreshKpis;
+    $("#okr-link-task").textContent = task.title;
+    const dialog = $("#okr-link-dialog");
+    $("#okr-link-form").onsubmit = async event => {
+      event.preventDefault();
+      if (!goalSelect.value) { goalSelect.focus(); return; }
+      task.agentGoalId = goalSelect.value;
+      task.agentKpiId = kpiSelect.value || "";
+      await saveTasks();
+      logActivity(`مسئلهٔ «${task.title}» به OKR پیوند شد.`);
+      dialog.close();
+      toast("پیوند مسئله با OKR ثبت شد.");
+    };
+    $("#okr-link-remove").onclick = async () => {
+      if (!task.agentGoalId && !task.agentKpiId) { dialog.close(); return; }
+      delete task.agentGoalId;
+      delete task.agentKpiId;
+      await saveTasks();
+      logActivity(`پیوند OKR مسئلهٔ «${task.title}» برداشته شد.`);
+      dialog.close();
+      toast("پیوند مسئله با OKR برداشته شد.");
+    };
+    $("#okr-link-cancel").onclick = () => dialog.close();
+    dialog.showModal();
+  }
+
+  function makeOkrKpiRow(kpi, goal) {
     const p = okrPercent(kpi.current, kpi.target);
     const st = okrStatus(kpi);
     const row = document.createElement("div");
     row.className = "okr-kpi-inline";
+    if (kpi.id) row.dataset.kpiId = kpi.id;
     row.innerHTML =
       '<span class="okr-kpi-label"></span>' +
       `<span class="okr-kpi-bar"><span class="okr-kpi-bar-fill" style="width:${p}%"></span></span>` +
       `<span class="okr-kpi-pct">${fa(p)}٪</span>` +
-      `<span class="okr-kpi-status ${st.cls}">${st.label}</span>`;
+      `<span class="okr-kpi-status ${st.cls}">${st.label}</span>` +
+      '<span class="okr-kpi-link"></span>';
     row.firstElementChild.textContent = kpi.title;
+    if (goal) {
+      const count = tasks.filter(task => taskMatchesOkr(task, goal.id, kpi.id)).length;
+      const link = row.lastElementChild;
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "ghost-btn";
+      button.textContent = count ? `مسائل (${fa(count)})` : "مسائل";
+      button.title = `فهرست مسائل پیوندخورده با شاخص «${kpi.title}»`;
+      button.addEventListener("click", () => applyOkrFilter(goal.id, kpi.id));
+      link.append(button);
+    }
     return row;
   }
 
@@ -2937,8 +3370,144 @@
   const OKR_PAGE_SIZE = 4;
   let okrPage = 0;
   let okrPageQuery = "";
+  let desktopGoalDetail = null; // شناسهٔ هدف در حال نمایش جزئیات؛ null = نمای آیکنی اهداف
   const okrExpanded = new Map();
   const okrSearchExpanded = new Map();
+
+  function makeGoalIcon(goal) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "agent-icon okr-icon";
+    const glyph = document.createElement("span");
+    glyph.className = "agent-icon-glyph";
+    glyph.setAttribute("aria-hidden", "true");
+    const text = document.createElement("bdi");
+    if (!goal) {
+      button.id = "okr-create-icon";
+      glyph.textContent = "＋";
+      text.textContent = "هدف جدید";
+      button.title = "افزودن هدف OKR";
+      button.setAttribute("aria-label", "افزودن هدف OKR");
+      button.addEventListener("click", () => okrShowGoalForm());
+      button.append(glyph, text);
+      return button;
+    }
+    button.dataset.goalId = goal.id;
+    glyph.textContent = "🎯";
+    text.textContent = goal.title;
+    const kpis = goal.kpis || [];
+    const percent = kpis.length ? okrOverall([goal]) : null;
+    if (percent !== null) {
+      const badge = document.createElement("span");
+      badge.className = "agent-icon-count";
+      badge.textContent = fa(percent) + "٪";
+      badge.setAttribute("aria-hidden", "true");
+      glyph.append(badge);
+    }
+    const risky = kpis.filter(kpi => okrStatus(kpi).cls === "warn").length;
+    const status = document.createElement("small");
+    status.className = "agent-icon-state";
+    status.dataset.state = risky ? "waiting" : "running";
+    status.textContent = risky ? `${fa(risky)} شاخص ریسک` : kpis.length ? "در مسیر" : "بدون شاخص";
+    button.setAttribute("aria-label", `${goal.title} — ${status.textContent}${percent !== null ? ` · تحقق ${fa(percent)}٪` : ""}`);
+    button.addEventListener("click", () => {
+      desktopGoalDetail = goal.id;
+      renderOkr();
+      $("#desk-okr-view .okr-back-btn")?.focus();
+    });
+    button.append(glyph, text, status);
+    return button;
+  }
+
+  function renderOkrGoalDetail(section, goal) {
+    const back = document.createElement("button");
+    back.type = "button";
+    back.className = "ghost-btn okr-back-btn";
+    back.textContent = "→ بازگشت به اهداف";
+    back.addEventListener("click", () => {
+      desktopGoalDetail = null;
+      renderOkr();
+      const tile = [...document.querySelectorAll("#desk-okr-view [data-goal-id]")].find(el => el.dataset.goalId === goal.id);
+      (tile || $("#okr-create-icon"))?.focus();
+    });
+    const kpis = goal.kpis || [];
+    const percent = kpis.length ? okrOverall([goal]) : null;
+    const card = document.createElement("div");
+    card.className = "okr-card okr-goal-card okr-detail-card";
+    const head = document.createElement("div");
+    head.className = "okr-detail-head";
+    const donut = document.createElement("span");
+    donut.className = "okr-goal-donut";
+    donut.innerHTML = okrDonutSvg(percent ?? 0, 72);
+    donut.title = percent !== null ? `تحقق این هدف: ${fa(percent)}٪` : "هدف بدون شاخص است";
+    const info = document.createElement("div");
+    info.className = "okr-detail-info";
+    const title = document.createElement("h2");
+    title.textContent = goal.title;
+    const meta = document.createElement("p");
+    meta.className = "okr-goal-summary";
+    const metrics = [];
+    if (goal.deadline) metrics.push(`مهلت ${formatDue(goal.deadline)}`);
+    if (percent !== null) metrics.push(`تحقق ${fa(percent)}٪`);
+    const risky = kpis.filter(kpi => okrStatus(kpi).cls === "warn").length;
+    if (risky) metrics.push(`${fa(risky)} شاخص با ریسک`);
+    const agents = goalAgents.filter(agent => agent.goalId === goal.id);
+    if (agents.length) metrics.push(`عاملها: ${agents.map(agent => agent.name).join("، ")}`);
+    meta.textContent = metrics.join(" · ");
+    const actions = document.createElement("div");
+    actions.className = "okr-goal-actions";
+    const editBtn = document.createElement("button");
+    editBtn.type = "button";
+    editBtn.className = "icon-btn";
+    editBtn.textContent = "✎";
+    editBtn.title = "ویرایش هدف";
+    editBtn.addEventListener("click", () => okrShowGoalForm(goal));
+    const delBtn = document.createElement("button");
+    delBtn.type = "button";
+    delBtn.className = "icon-btn";
+    delBtn.textContent = "🗑";
+    delBtn.title = "حذف هدف";
+    delBtn.addEventListener("click", async () => {
+      if (!confirm(`هدف «${goal.title}» و تمام شاخصهایش حذف شود؟`)) return;
+      if (!await okrPersist(okrGoals.filter(item => item.id !== goal.id))) return;
+      desktopGoalDetail = null;
+      renderOkr();
+      $("#okr-create-icon")?.focus();
+      toast("هدف حذف شد.");
+    });
+    actions.append(editBtn, delBtn);
+    info.append(title, meta, actions);
+    head.append(donut, info);
+    card.append(head);
+    if (kpis.length) for (const kpi of kpis) card.append(makeOkrKpiRow(kpi, goal));
+    else {
+      const empty = document.createElement("p");
+      empty.textContent = "شاخصی ثبت نشده است.";
+      card.append(empty);
+    }
+    const linkedCount = tasks.filter(task => taskMatchesOkr(task, goal.id)).length;
+    const okrInfo = document.createElement("div");
+    okrInfo.className = "okr-linked-info";
+    const issuesChip = document.createElement("button");
+    issuesChip.type = "button";
+    issuesChip.className = "ghost-btn";
+    issuesChip.textContent = linkedCount ? `مسائل مرتبط: ${fa(linkedCount)}` : "مسائل مرتبط: پیوند بزنید";
+    issuesChip.title = "باز کردن فهرست مسائل پیوندخورده با این هدف (خروجیها روی خود مسائل)";
+    issuesChip.addEventListener("click", () => applyOkrFilter(goal.id));
+    const outputHint = document.createElement("span");
+    outputHint.className = "muted small";
+    outputHint.textContent = "خروجیها روی خود مسائل";
+    okrInfo.append(issuesChip, outputHint);
+    card.append(okrInfo);
+    section.append(back, card);
+  }
+
+  function openOkrGoalDetail(goalId) {
+    desktopTab = "okr";
+    desktopGoalDetail = goalId;
+    renderDesktop();
+    $("#desk-okr-view .okr-back-btn")?.focus();
+  }
 
   function renderOkr() {
     const section = $("#desk-okr-view");
@@ -2948,146 +3517,28 @@
     const query = normalizeTitle($("#desk-search").value);
     if (query !== okrPageQuery) {
       okrPageQuery = query;
-      okrPage = 0;
       okrSearchExpanded.clear();
+      desktopGoalDetail = null;
     }
     const goals = matchingDesktopGoals(query);
-    const pageCount = Math.max(1, Math.ceil(goals.length / OKR_PAGE_SIZE));
-    okrPage = Math.min(okrPage, pageCount - 1);
-    const overall = okrOverall(goals);
-    const card = document.createElement("div");
-    card.className = "okr-card okr-overview-card";
-    const donut = document.createElement("div");
-    donut.className = "okr-donut";
-    donut.innerHTML = okrDonutSvg(overall, 88);
-    const meta = document.createElement("div");
-    meta.className = "okr-overview-meta";
-    const totalKpis = goals.reduce((sum, g) => sum + (g.kpis?.length || 0), 0);
-    const inRisk = goals.flatMap(g => g.kpis || []).filter(k => okrStatus(k).cls === "warn").length;
-    const onTrack = totalKpis - inRisk;
-    meta.innerHTML =
-      `<div class="okr-stat ok"><span class="okr-stat-num">${fa(onTrack)}</span><span class="okr-stat-label">در مسیر</span></div>` +
-      `<div class="okr-stat warn"><span class="okr-stat-num">${fa(inRisk)}</span><span class="okr-stat-label">با ریسک</span></div>`;
-    card.append(donut, meta);
-    section.append(card);
-
-    const addBtn = document.createElement("button");
-    addBtn.type = "button";
-    addBtn.className = "icon-btn okr-add-goal";
-    addBtn.textContent = "＋";
-    addBtn.title = "هدف جدید";
-    addBtn.setAttribute("aria-label", "هدف جدید");
-    addBtn.addEventListener("click", () => okrShowGoalForm());
-    card.append(addBtn);
-
-    if (!goals.length) {
-      const empty = document.createElement("p");
-      empty.textContent = $("#desk-search").value.trim() ? "هدف یا شاخصی پیدا نشد." : "هنوز هدفی ثبت نشده است.";
-      section.append(empty);
+    if (desktopGoalDetail) {
+      const goal = okrGoals.find(item => item.id === desktopGoalDetail);
+      if (goal) {
+        renderOkrGoalDetail(section, goal);
+        return;
+      }
+      desktopGoalDetail = null;
     }
     const grid = document.createElement("div");
-    grid.className = "okr-goal-grid";
+    grid.className = "okr-icon-grid";
+    grid.append(makeGoalIcon(null));
     section.append(grid);
-    goals.slice(okrPage * OKR_PAGE_SIZE, (okrPage + 1) * OKR_PAGE_SIZE).forEach((goal, index) => {
-      const card = document.createElement("div");
-      card.className = "okr-card okr-goal-card";
-      const header = document.createElement("div");
-      header.className = "okr-goal-header";
-      const goalTitle = document.createElement("button");
-      goalTitle.type = "button";
-      goalTitle.className = "okr-goal-toggle";
-      goalTitle.textContent = goal.title;
-      header.append(goalTitle);
-      const details = document.createElement("div");
-      details.className = "okr-goal-details";
-      details.id = `okr-goal-details-${index}`;
-      const kpis = goal.kpis || [];
-      if (kpis.length) {
-        const percent = okrOverall([goal]);
-        const progress = document.createElement("span");
-        progress.className = "okr-goal-progress";
-        progress.style.setProperty("--goal-progress", `${percent}%`);
-        progress.setAttribute("role", "img");
-        progress.setAttribute("aria-label", `${fa(percent)} درصد تحقق هدف`);
-        const value = document.createElement("span");
-        value.textContent = `${fa(percent)}٪`;
-        progress.append(value);
-        header.append(progress);
-      }
-      const expanded = query ? okrSearchExpanded : okrExpanded;
-      function setExpanded(open) {
-        details.hidden = !open;
-        goalTitle.setAttribute("aria-expanded", String(open));
-      }
-      goalTitle.setAttribute("aria-controls", details.id);
-      setExpanded(expanded.get(goal.id) ?? false);
-      goalTitle.addEventListener("click", () => {
-        const open = details.hidden;
-        expanded.set(goal.id, open);
-        setExpanded(open);
-      });
-      const editBtn = document.createElement("button");
-      editBtn.type = "button";
-      editBtn.className = "icon-btn";
-      editBtn.textContent = "✎";
-      editBtn.title = "ویرایش هدف";
-      editBtn.addEventListener("click", () => okrShowGoalForm(goal));
-      const delBtn = document.createElement("button");
-      delBtn.type = "button";
-      delBtn.className = "icon-btn";
-      delBtn.textContent = "🗑";
-      delBtn.title = "حذف هدف";
-      delBtn.addEventListener("click", async () => {
-        if (!confirm(`هدف «${goal.title}» و تمام شاخصهایش حذف شود؟`)) return;
-        if (!await okrPersist(okrGoals.filter(g => g.id !== goal.id))) return;
-        okrExpanded.delete(goal.id);
-        okrSearchExpanded.delete(goal.id);
-        renderOkr();
-        toast("هدف حذف شد.");
-      });
-      const actions = document.createElement("div");
-      actions.className = "okr-goal-actions";
-      actions.append(editBtn, delBtn);
-      header.append(actions);
-      card.append(header);
-      const summary = document.createElement("p");
-      summary.className = "okr-goal-summary";
-      const risky = kpis.filter(kpi => okrStatus(kpi).cls === "warn").length;
-      const metrics = kpis.length ? [] : ["بدون شاخص"];
-      if (goal.deadline) metrics.push(`مهلت ${formatDue(goal.deadline)}`);
-      if (risky) metrics.push(`${fa(risky)} شاخص با ریسک`);
-      summary.textContent = metrics.join(" · ");
-      if (metrics.length) card.append(summary);
-      card.append(details);
-      for (const kpi of kpis) details.append(makeOkrKpiRow(kpi));
-      if (!kpis.length) details.textContent = "شاخصی ثبت نشده است.";
-      grid.append(card);
-    });
-
-    if (pageCount > 1) {
-      const paging = document.createElement("nav");
-      paging.className = "okr-pagination";
-      paging.setAttribute("aria-label", "صفحه‌بندی اهداف");
-      const pageLabel = document.createElement("span");
-      pageLabel.className = "okr-page-label";
-      pageLabel.tabIndex = -1;
-      pageLabel.textContent = `صفحهٔ ${fa(okrPage + 1)} از ${fa(pageCount)}`;
-      paging.append(pageLabel);
-      for (const [offset, label] of [[-1, "قبلی"], [1, "بعدی"]]) {
-        const button = document.createElement("button");
-        button.type = "button";
-        button.className = "ghost-btn";
-        button.textContent = label;
-        button.disabled = okrPage + offset < 0 || okrPage + offset >= pageCount;
-        button.addEventListener("click", () => {
-          okrPage += offset;
-          renderOkr();
-          section.querySelector(".okr-page-label")?.focus({ preventScroll: true });
-        });
-        paging.append(button);
-      }
-      section.append(paging);
+    if (!goals.length) {
+      const empty = document.createElement("p");
+      empty.textContent = $("#desk-search").value.trim() ? "هدف یا شاخصی پیدا نشد." : "هنوز هدفی ثبت نشده است — با آیکن «＋ هدف جدید» شروع کنید.";
+      grid.append(empty);
     }
+    goals.forEach(goal => grid.append(makeGoalIcon(goal)));
   }
 
   function renderProjects() {
@@ -3219,6 +3670,16 @@
     });
   }
 
+  function taskMatchesOkr(task, goalId, kpiId = "") {
+    if (!goalId) return true;
+    const linked = task.agentGoalId === goalId ||
+      (task.agentFollowupGoals || []).includes(goalId) ||
+      String(task.agentScope || "").startsWith(`${goalId}:`);
+    if (!linked) return false;
+    if (!kpiId) return true;
+    return task.agentKpiId === kpiId || String(task.agentScope || "").startsWith(`${goalId}:${kpiId}:`);
+  }
+
   function filteredTasks() {
     const terms = taskSearchQuery.split(/\s+/).filter(Boolean).map(normalizeTitle);
     return sortedTasks().filter((task) => {
@@ -3226,6 +3687,7 @@
       if (priorityFilter !== "all" && task.priority !== priorityFilter) return false;
       if (statusFilter === "open" && task.done) return false;
       if (statusFilter === "done" && !task.done) return false;
+      if (okrFilter && !taskMatchesOkr(task, okrFilter.goalId, okrFilter.kpiId || "")) return false;
       if (terms.length) {
         // جستجوی پیشرفته: همه واژهها باید در عنوان، توضیح یا نام پروژه باشند
         const haystacks = [task.title, task.note, task.project].map(normalizeTitle);
@@ -3818,6 +4280,90 @@
       .join("\n\n");
   }
 
+  function buildOkrLinkPrompt(items, goals) {
+    const rules = processingPolicies().merge.okrLinkRules;
+    return [
+      "برای موارد زیر تعیین کن به کدام هدف OKR و شاخص کلیدی آن مربوط‌اند. سیاستهای پیوند:",
+      rules.map((rule, index) => `${fa(index + 1)}) ${rule}`).join("\n"),
+      `اهداف و شاخصها (goal و kpi باید دقیقاً همین شناسهها باشند یا خالی): ${JSON.stringify(
+        goals.map((goal) => ({ goal: goal.id, title: goal.title, kpis: (goal.kpis || []).map((kpi) => ({ kpi: kpi.id, title: kpi.title })) }))
+      )}`,
+      "موارد:",
+      JSON.stringify(items),
+      "خروجی باید دقیقاً فقط یک JSON معتبر بدون هیچ متن یا کدفنس اضافی باشد:",
+      '{"links":[{"id":"شناسهٔ اصلی مورد","goal":"شناسهٔ هدف یا خالی","kpi":"شناسهٔ شاخص یا خالی"}]}',
+    ]
+      .filter(Boolean)
+      .join("\n\n");
+  }
+
+  async function linkTasksToOkr(visibleIds) {
+    const goals = okrGoals.filter((goal) => goal.id);
+    const candidates = tasks.filter(
+      (task) => visibleIds.has(task.id) && !task.done && !task.agentGoalId && !task.agentScope
+    );
+    let linked = 0;
+    if (candidates.length && goals.length) {
+      setBusy(true);
+      controller = new AbortController();
+      const since = Date.now();
+      try {
+        sessionID = await runModelRequest("ensureSession", settings, sessionID, {
+          model: modelRef(settings.model),
+        });
+        await persistTab();
+        updateSessionLabel();
+        $("#chat-status").textContent = "پیوند خودکار مسائل با OKR…";
+        const snapshot = candidates.map((task) => ({ id: task.id, title: task.title, note: task.note || "" }));
+        const candidatesById = new Map(snapshot.map((task) => [task.id, task]));
+        await runModelRequest(
+          "prompt",
+          settings,
+          sessionID,
+          buildOkrLinkPrompt(snapshot, goals)
+        );
+        const reply = await runModelRequest("waitForReply", settings, sessionID, since, {
+          signal: controller.signal,
+          excludeIds: [...chatProcessedIds],
+          onProgress: (seconds) => {
+            $("#chat-status").textContent = `پیوند با OKR… ${fa(seconds)} ثانیه`;
+          },
+        });
+        if (reply.id) chatProcessedIds.add(reply.id);
+        const parsed = extractJsonValue(reply.text);
+        const links = parsed && Array.isArray(parsed.links) ? parsed.links : [];
+        links.forEach((item) => {
+          const goal = goals.find((record) => record.id === String((item && item.goal) || "").trim());
+          if (!goal) return;
+          const kpiId = String((item && item.kpi) || "").trim();
+          const kpi = kpiId ? (goal.kpis || []).find((record) => record.id === kpiId) : null;
+          if (kpiId && !kpi) return;
+          const original = candidatesById.get(item && item.id);
+          if (!original) return;
+          const target = tasks.find((task) =>
+            !task.agentGoalId && !task.done && task.id === original.id && task.title === original.title &&
+            (task.note || "") === original.note
+          );
+          if (target) {
+            target.agentGoalId = goal.id;
+            target.agentKpiId = kpi ? kpi.id : "";
+            linked += 1;
+          }
+        });
+        $("#chat-status").textContent = "آماده";
+      } catch (error) {
+        $("#chat-status").textContent = "آماده";
+        logActivity(`پیوند OKR: مقایسه انجام نشد. ${error?.message || ""}`.trim());
+      } finally {
+        controller = null;
+        setBusy(false);
+      }
+    }
+
+    if (linked) await saveTasks();
+    return { linked, unlinked: Math.max(0, candidates.length - linked), noGoals: !goals.length };
+  }
+
   function mergeTaskGroup(group, title, preferred) {
     const keeper = { ...(preferred || group.find((task) => task.source !== "auto") || group[0]) };
     const rank = (value) => PRIORITY_RANK[value] ?? 3;
@@ -4037,7 +4583,17 @@
         }
       }
 
-      // گام ۳ — موارد بدون پروژه که اتصال نیافتند: برچسب فوری برای تعیین تکلیف (با سیاست قابل غیرفعال شدن)
+      // گام ۳ — پیوند خودکار مسائل باز با اهداف/شاخصهای OKR (با سیاست قابل غیرفعال شدن)
+      let okrLinked = 0;
+      let okrUnlinked = 0;
+      if (policy.merge.okrLink) {
+        const okrResult = await linkTasksToOkr(visibleIds);
+        okrLinked = okrResult.linked;
+        okrUnlinked = okrResult.unlinked;
+        if (okrLinked) logActivity(`پیوند OKR: ${fa(okrLinked)} مسئله به هدف/شاخص متصل شد.`);
+      }
+
+      // گام ۴ — موارد بدون پروژه که اتصال نیافتند: برچسب فوری برای تعیین تکلیف (با سیاست قابل غیرفعال شدن)
       let flagged = 0;
       const urgentApplies = policy.merge.urgentFallback &&
         (!policy.merge.urgentOnlyWhenProjectsKnown || knownProjects().length > 0);
@@ -4058,7 +4614,9 @@
       const parts = [];
       if (assignment.assigned) parts.push(`اتصال: ${fa(assignment.assigned)} مورد بدون پروژه متصل شد`);
       if (mergeCount) parts.push(`ادغام: ${fa(mergeCount)} مورد تکراری یا مرتبط ادغام شد`);
+      if (okrLinked) parts.push(`پیوند OKR: ${fa(okrLinked)} مسئله به هدف/شاخص متصل شد`);
       if (flagged) parts.push(`تکلیف: ${fa(flagged)} مورد بلاتکلیف فوری علامت خورد`);
+      if (okrUnlinked) parts.push(`${fa(okrUnlinked)} مسئله بدون پیوند OKR ماند`);
       if (assignment.unassigned) parts.push(`${fa(assignment.unassigned)} مورد همچنان بدون پروژه است`);
       if (semanticFailed) parts.push(`مقایسهٔ معنایی برای ${fa(semanticFailed)} گروه پروژه انجام نشد`);
       showMergeResult(
@@ -4256,7 +4814,7 @@
             "assistant",
             `مدل برای اجرای ابزار (${titles}) منتظر اجازه شماست.\n\n` +
               "محلهای تایید:\n" +
-              "۱) اپ دسکتاپ OpenCode یا ترمینال TUI — جلسه «دستیار تب جدید» را باز کنید.\n" +
+              "۱) اپ دسکتاپ OpenCode یا ترمینال TUI — جلسه «دستیار هوشمند برنا» را باز کنید.\n" +
               "۲) رابط وب سرور (آدرس همان سرور در تنظیمات) — در همان جلسه.\n\n" +
               "یا پرسش را بدون فعل اجرایی («انجام بده/بهروز کن») دوباره بفرستید تا فقط پاسخ متنی بدهد."
           );
@@ -5561,9 +6119,11 @@
     $("#policy-inbox-max-tasks").value = policy.inbox.maxTasks;
     $("#policy-connect-first").checked = Boolean(policy.merge.connectFirst);
     $("#policy-duplicate-merge").checked = Boolean(policy.merge.duplicateMerge);
+    $("#policy-okr-link").checked = Boolean(policy.merge.okrLink);
     $("#policy-urgent-fallback").checked = Boolean(policy.merge.urgentFallback);
     $("#policy-urgent-known-only").checked = Boolean(policy.merge.urgentOnlyWhenProjectsKnown);
     $("#policy-assign-rules").value = policy.merge.assignRules.join("\n");
+    $("#policy-okr-link-rules").value = policy.merge.okrLinkRules.join("\n");
     $("#policy-compare-rules").value = policy.merge.compareRules.join("\n");
     const msgr = settings.messenger || {};
     $("#msgr-telegram-token").value = msgr.telegramToken || "";
@@ -5580,9 +6140,11 @@
       merge: {
         connectFirst: $("#policy-connect-first").checked,
         duplicateMerge: $("#policy-duplicate-merge").checked,
+        okrLink: $("#policy-okr-link").checked,
         urgentFallback: $("#policy-urgent-fallback").checked,
         urgentOnlyWhenProjectsKnown: $("#policy-urgent-known-only").checked,
         assignRules: splitPolicyLines($("#policy-assign-rules").value),
+        okrLinkRules: splitPolicyLines($("#policy-okr-link-rules").value),
         compareRules: splitPolicyLines($("#policy-compare-rules").value),
       },
     };
@@ -6133,7 +6695,17 @@
   function renderProjectChips() {
     const group = $("#active-project-chips");
     const folders = [...(projectFilter || [])];
-    $("#project-filter-count").textContent = folders.length ? ` (${fa(folders.length)})` : "";
+    const count = $("#project-filter-count");
+    if (count) {
+      count.textContent = folders.length ? fa(folders.length) : "";
+      count.hidden = folders.length === 0;
+    }
+    const toggle = $("#toggle-projects-menu");
+    if (toggle) {
+      const label = folders.length ? `فیلتر پروژه‌ها (${fa(folders.length)} فعال)` : "فیلتر پروژه‌ها";
+      toggle.title = label;
+      toggle.setAttribute("aria-label", label);
+    }
     group.hidden = folders.length === 0;
     group.replaceChildren(...folders.map(folder => {
       const button = document.createElement("button");
@@ -6701,6 +7273,7 @@
     for (const view of ["projects", "okr", "cbi", "agentic"]) {
       $(`#desk-tab-${view}`).addEventListener("click", () => {
         desktopTab = view;
+        desktopGoalDetail = null;
         renderDesktop();
       });
     }
@@ -6718,6 +7291,24 @@
     }
     cbiAnalyze.addEventListener("click", () => openCbiReport(false));
     $("#cbi-ai-analyze").addEventListener("click", () => openCbiReport(true));
+    const riskDialog = $("#cbi-risk-dialog");
+    $("#cbi-risk-icon").addEventListener("click", () => {
+      riskDialog.showModal();
+      $("#cbi-risk-close").focus();
+    });
+    $("#cbi-risk-close").addEventListener("click", () => riskDialog.close());
+    riskDialog.addEventListener("click", event => {
+      if (event.target === riskDialog) riskDialog.close();
+    });
+    const watchDialog = $("#cbi-watch-dialog");
+    $("#cbi-watch-icon").addEventListener("click", () => {
+      watchDialog.showModal();
+      $("#cbi-watch-close").focus();
+    });
+    $("#cbi-watch-close").addEventListener("click", () => watchDialog.close());
+    watchDialog.addEventListener("click", event => {
+      if (event.target === watchDialog) watchDialog.close();
+    });
     function closeCbiReport() {
       cbiReport.hidden = true;
       cbiAnalyze.setAttribute("aria-expanded", "false");
@@ -6790,6 +7381,7 @@
       projectFilter = null;
       priorityFilter = "all";
       statusFilter = "all";
+      okrFilter = null;
       setTaskSearch("");
       renderTasks();
       $("#status-filters")?.querySelector("button")?.focus();

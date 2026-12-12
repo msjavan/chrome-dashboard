@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>مهندسی نرمافزار — دستیار هوشمند تب جدید</title>
+<title>مهندسی نرمافزار — دستیار هوشمند برنا</title>
 <link rel="stylesheet" href="docs.css">
 </head>
 <body>
@@ -26,24 +26,22 @@
 
 <h2>۱. ساختار کد و ماژولها</h2>
 <pre>Addon/
-├─ manifest.json          MV3 · v1.0.1 · newtab override + service worker برنا
-├─ newtab.html            نمای اصلی: home / dashboard / tasks / desktop + پنلها و مودالها
+├─ manifest.json          MV3 · v1.8.0 · newtab override + service worker برنا
+├─ newtab.html            نمای اصلی: home / dashboard / tasks / desktop (میزکار: پروژه‌ها/OKR/CBI/Agentic) + پنلها و مودالها
 ├─ calendar.html          صفحهٔ تقویم (پنجرهٔ درونصفحه + تب مستقل)
 ├─ borna-access.html      صفحهٔ اعطای مجوز دامنهٔ برنا
-├─ styles.css             تمها، layout، اجزا (~۴۴KB)
+├─ styles.css             تم‌ها، چیدمان و اجزای رابط
 ├─ calendar.css           استایل تقویم
 ├─ js/
 │  ├─ storage.js          پوشش chrome.storage + DEFAULT_SETTINGS
 │  ├─ jalali.js           تبدیل تاریخ جلالی (Intl) — مشترک تقویم و app
 │  ├─ opencode.js         کلاینت REST سرور OpenCode (فقط این فایل سرور را میشناسد)
-│  ├─ app.js              منطق اصلی (~۴.۲k خط) — تنها IIFE با DOM
-│  ├─ calendar.js         رندر تقویم کامل
+│  ├─ app.js              منطق نماها، اسکن، کارتابل، گفت‌وگو و میزکار
 │  ├─ borna.js            پایش/ورود پورتال برنا (سمت صفحه)
 │  ├─ borna-worker.js     Service Worker: پروکسی ثابت /status و /login
 │  ├─ borna-access.js     منطق صفحهٔ مجوز
 │  └─ calendar.js         رندر تقویم کامل
 ├─ icons/                 آیکونهای PNG + wallpaperهای webp
-├─ Mobile/                طرح مفهومی نسخهٔ موبایل (README + ماکاپ PNG)
 ├─ tools/
 │  ├─ mock-opencode.js    سرور شبیهساز برای تست (پورت/MOCK_DELAY)
 │  └─ make_icons.py       تولید آیکونها (Python/Pillow)
@@ -69,7 +67,10 @@
   project: string,           // نام پوشهٔ پروژه یا ""
   done: boolean,
   source: "manual"|"auto"|"quick",   // دستی / از اسکن / افزودن سریع
-  created: number            // epoch ms — مبنای بج اعلان پروژه
+  created: number,           // epoch ms — مبنای نشان اعلان پروژه
+  agentGoalId?: string,
+  agentKpiId?: string,
+  fileRefs?: [{ name, path, at, artifactId? }]  // مسیر کامل فایل پیوست
 }</pre>
 <h3>۲.۲. پیام گفتگو</h3>
 <pre>{ role:"user"|"assistant"|"error", text:string,
@@ -105,6 +106,26 @@ fmFullPath:  "D:\\Documents\\MY_PROJECTS_1405\\Addon\\js\\app.js"</pre>
   type: "file"|"directory" }</pre>
 <h4>جلسه</h4>
 <p>یک session با agent=<code>explore</code> برای کل عملیات پنل (خلاصه/تبدیل/سوال/سازماندهی). جلسه پس از بستن حذف میشود.</p>
+<h3>۲.۷. میزکار — OKR و عاملها (v1.2.0)</h3>
+<pre>okrGoals = [{
+  id, title, deadline,        // مهلت میلادی ISO در ذخیره؛ شمسی در UI
+  kpis: [{ id, title, current, target, unit }],
+  source
+}]</pre>
+<pre>goalAgents = [{
+  id, name, objective, policy, project,
+  goalId,                     // هدف OKR متصل
+  autoCreate: boolean,        // ساخت خودکار کار برای شاخصهای فاقد مسئله
+  hasStarted, state,          // "draft" | "running" | "waiting" | "paused" | "done"
+  reviewed: [],               // درخواستهای بازبینی (تأیید پیشرفت/یادداشت)
+  pending, audit: [{at, message, taskId, artifactId}],
+  artifacts?: [{id, title, text, taskId, at}],
+  copiedFrom?                 // هنگام ویرایش عامل اجراشده (کپی به پیشنویس)
+}]</pre>
+<p>مسئله می‌تواند شناسهٔ هدف (<code>agentGoalId</code>)، شناسهٔ شاخص (<code>agentKpiId</code>)، محدودهٔ ساخت عامل و سابقهٔ تأیید پیشرفت را داشته باشد. پیوند دستی و گام سوم پردازش هوشمند، شناسه‌های هدف و شاخص را در همین فیلدها می‌نویسند. گام سوم در محدودهٔ عملیات، مسائل بازِ بدون پیوند و بدون محدودهٔ عامل را بررسی می‌کند. شاخص اختیاری است و شناسهٔ آن باید به همان هدف تعلق داشته باشد. فیلتر <code>okrFilter</code> در حافظهٔ صفحه نگهداری می‌شود و می‌تواند با فیلتر پروژه و جست‌وجو ترکیب شود.</p>
+<div class="card note"><b>قاعدهٔ خروجی‌محور پیشرفت (v1.2.1):</b> برآورد پیشرفت شاخص فقط از مسائلی محاسبه میشود که برای همان مسئله یک خروجی ثبتشده (<code>agent.artifacts</code> با <code>taskId</code> مسئله) وجود دارد یا پیشتر برای آن شاخص تأیید شدهاند؛ تیک «انجامشده» بهتنهایی مبنای پیشرفت نیست. رکورد پیشرفت فیلد <code>artifactId</code> دارد و در <code>audit</code> به شناسهٔ خروجی لینک میشود، تا منبع هر درصد در گزارش عامل قابل پیگیری باشد. پس از تأیید یادداشت روی مسئلهٔ مرتبط با شاخص، عامل خروجی آن را خودکار تهیه میکند (session موقت <code>explore</code> با همهٔ مجوزها deny؛ خروجی یکتا به ازای هر مسئله). مسیر «شاهد عددی» (سطر «نام شاخص: عدد» در یادداشت) حذف شده است؛ رکوردهای قدیمی فقط برای سازگاری بازخوانی میشوند.</div>
+<div class="card note"><b>ذخیرهٔ خروجی و پیوست فایل</b><p>اگر مسئله نام پروژه داشته باشد و مسیر ریشهٔ پروژه‌ها تنظیم شده باشد، افزونه HTML را با <code>POST /api/experimental/fs/write</code> به <code>&lt;ریشهٔ پروژه‌ها&gt;/&lt;نام پروژه&gt;/outputs/dana-agent-&lt;id&gt;.html</code> می‌فرستد. پس از نوشتن موفق، مسیر کامل و <code>artifactId</code> در <code>task.fileRefs</code> ثبت می‌شود. در صورت خطای نوشتن، متن خروجی داخل افزونه در دسترس می‌ماند. پیوست دستی مسیر کامل یا نسبی به ریشهٔ پروژه‌ها را می‌پذیرد. باز کردن فایل از رابط با <code>file://</code> انجام می‌شود.</p></div>
+<div class="card note"><b>مالکیت خروجیها (v1.5.1):</b> مسئله مالک خروجیهایش است — خروجیها و فایلهای پیوست روی خود مسئله (بخش تاشوی «خروجیها») رندر میشوند و کارت OKR فقط لینک به مسائل را ارائه میکند؛ فهرست مسطح خروجی روی کارت هدف حذف شد. مسیر دیدن خروجیهای یک هدف: کارت هدف/شاخص ← فیلتر مسائل ← بخش «خروجیها» هر مسئله.</div>
 
 <h2>۳. مدیریت خطا، تایماوت و توقف</h2>
 <table>
@@ -152,8 +173,8 @@ fmFullPath:  "D:\\Documents\\MY_PROJECTS_1405\\Addon\\js\\app.js"</pre>
 <table>
   <tr><th>سطح</th><th>ابزار/روش</th><th>پوشش فعلی</th></tr>
   <tr><td>Unit (سبک)</td><td><code>node --check</code> برای سینتکس + ارزیابی مستقیم توابع خالص (Jalali، slugify، parsing)</td><td>پایه</td></tr>
-  <tr><td>Integration</td><td><code>tools/mock-opencode.js</code>: جلسه/prompt/message/fs/model + <code>MOCK_DELAY</code> برای استریم و توقف</td><td>گفتگو، اسکن، کارتابل، کش، تاریخچه</td></tr>
-  <tr><td>E2E/UI</td><td>درایو مرورگر واقعی (کلیک/فیل/سکرینشات/کنسول) روی <code>file://</code> با fallback storage</td><td>دستی — نماها، آواتار، تقویم، فیلترها، تبها</td></tr>
+  <tr><td>یکپارچگی</td><td><code>node tools/mock-opencode.js</code> برای جلسه، درخواست، خواندن پاسخ، فهرست فایل و مدل. <code>MOCK_DELAY</code> تأخیر تکمیل پاسخ را به میلی‌ثانیه تنظیم می‌کند.</td><td>اتصال، گفت‌وگو، سناریوهای نمونهٔ اسکن و توقف</td></tr>
+  <tr><td>مرورگر</td><td>بارگذاری افزونه با <b>Load unpacked</b> و اجرای چک‌لیست در Chrome</td><td>نماها، تقویم، فیلترها، ذخیره‌سازی و مجوزهای افزونه</td></tr>
   <tr><td>دستی راهنما</td><td>چکلیست Reload + اسکن واقعی + کارتابل واقعی</td><td>قبل از هر انتشار</td></tr>
 </table>
 <div class="card note"><b>شکافهای تست:</b> (۱) تست خودکار برای worker برنا وجود ندارد — فقط بازبینی کد و اجرای دستی؛ (۲) polling پاسخ با تایمینگهای مختلف مدل پوشش داده نشده؛ (۳) پیوستهای CI/runners تنظیم نشدهاند.</div>
@@ -169,7 +190,7 @@ fmFullPath:  "D:\\Documents\\MY_PROJECTS_1405\\Addon\\js\\app.js"</pre>
 <h2>۹. بدهی فنی و نقشهٔ راه پیشنهادی</h2>
 <table>
   <tr><th>#</th><th>موضوع</th><th>پیشنهاد</th><th>اولویت</th></tr>
-  <tr><td>۱</td><td><code>app.js</code> تکپارچه (~۳.۷k خط)</td><td>شکست به ES Modules: chat / scan / inbox / desktop / borna-ui</td><td class="badge warn">متوسط</td></tr>
+  <tr><td>۱</td><td><code>app.js</code> تکپارچه</td><td>شکست به ES Modules: chat / scan / inbox / desktop / workspace (okr, cbi, agents)</td><td class="badge warn">متوسط</td></tr>
   <tr><td>۲</td><td>polling بهجای استریم</td><td>گزینهٔ SSE روی <code>/api/event</code> برای چت طولانی</td><td class="badge">پایین</td></tr>
   <tr><td>۳</td><td>endpoint آزمایشی <code>fs/write</code></td><td>ردیابی تغییرات API سرور در هر ارتقاء OpenCode</td><td class="badge warn">متوسط</td></tr>
   <tr><td>۴</td><td><s>پیشفرض حاوی رمز</s> <span class="badge ok">رفع شد در v1.1.0</span></td><td>همهٔ اعتبارنامهها (رمز OpenCode، کلید ChatOne، رمز برنا) از فایل کد حذف و فقط در <code>chrome.storage.local</code> ذخیره میشوند. شناسهٔ دستیار پیشفرض ChatOne هاردکد است ولی رمز نیست — در صورت نیاز قابل تنظیم است.</td><td class="badge ok">بسته</td></tr>
@@ -186,13 +207,15 @@ fmFullPath:  "D:\\Documents\\MY_PROJECTS_1405\\Addon\\js\\app.js"</pre>
   <li>قبل از ارجاع: <code>node --check</code> روی همهٔ JS + یک بار <code>mock</code> برای مسیر گفتگو/اسکن.</li>
 </ul>
 
-<section class="card">
-  <h2>۱۱. بررسی گردشی نسخهٔ ۱٫۲٫۰</h2>
+<section class="card" id="release-checklist">
+  <h2>۱۱. چک‌لیست بررسی نسخهٔ ۱٫۸٫۰</h2>
   <ul>
-    <li>هدف OKR با مهلت شمسی بسازید، هدف پنجم را اضافه کنید و صفحه‌بندی و نمودار هر هدف را بررسی کنید.</li>
-    <li>تحلیل محلی CBI را اجرا کنید. نشان اثرگذاری باید هدف یا شاخص مربوط را باز و برجسته کند. برای تحلیل دستیار، انصراف، پاسخ ساختاریافته و خطای مدل را بررسی کنید.</li>
+    <li>هدف OKR با مهلت شمسی و یک شاخص بسازید. آیکن هدف را باز کنید و مهلت، درصد تحقق، شاخص‌ها و دکمهٔ بازگشت به آیکن‌ها را بررسی کنید.</li>
+    <li>یک مسئله را به شاخص پیوند دهید. دکمهٔ «مسائل» شاخص و عنوان هدف در «نمای کلی» باید فهرست را با فیلتر مربوط باز کنند. پاک کردن فیلترها و جست‌وجوی چندواژه‌ای را هم بررسی کنید.</li>
+    <li>در «نمای کلی» شمار مسائل و تحقق OKR را بررسی کنید. در تب CBI، پنجره‌های «ریسک‌های کسب‌وکار» و «پروژه‌های نیازمند توجه» و پیوندهای آن‌ها را باز کنید. در تحلیل محلی، نشان اثرگذاری باید هدف یا شاخص مربوط را باز کند.</li>
+    <li>با OpenCode محلی گام «پیوند خودکار مسائل با OKR» را روی یک مسئلهٔ باز و بدون پیوند اجرا کنید. گزارش نتیجه و پیوند ثبت‌شده را بررسی کنید.</li>
     <li>عامل پیش‌نویس بسازید و شروع کنید. اعلان بازبینی در هر دو نما باید همان درخواست را نشان دهد. پس از تأیید پیشرفت، مقدار شاخص و پیوند مسئله در گزارش را بررسی کنید.</li>
-    <li>با OpenCode محلی خروجی تهیه و آن را از گزارش عامل باز کنید. فایل HTML ذخیره‌شده را بررسی کنید. محتوای مدل در فایل به‌صورت متن نمایش داده می‌شود.</li>
+    <li>با OpenCode محلی برای مسئله‌ای با پروژهٔ مشخص خروجی تهیه کنید. آن را از گزارش عامل و بخش «خروجی‌ها» باز کنید و وجود فایل HTML را در پوشهٔ <code>outputs</code> پروژه بررسی کنید.</li>
     <li>عامل اجراشده را ویرایش کنید. کپی تازه باید پیش‌نویس باشد. مکث، ادامه و حذف عامل را هم بررسی کنید.</li>
   </ul>
 </section>

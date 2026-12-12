@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>معماری سیستم — دستیار هوشمند تب جدید</title>
+<title>معماری سیستم — دستیار هوشمند برنا</title>
 <link rel="stylesheet" href="docs.css">
 </head>
 <body>
 <header class="doc-head">
   <div class="wrap">
     <h1>معماری سیستم</h1>
-    <p>دستیار هوشمند تب جدید · نمای لایهای، جریانهای داده و تصمیمات معماری</p>
+    <p>دستیار هوشمند برنا · نمای لایهای، جریانهای داده و تصمیمات معماری</p>
   </div>
 </header>
 <nav class="doc-nav">
@@ -30,7 +30,7 @@
 <div class="layer">
   <div class="layer-title">۱) لایهٔ نمایش — newtab.html + styles.css (+ calendar.html + borna-access.html)</div>
   <div class="boxes">
-    <div class="box"><b>نماها (View)</b>home / dashboard / tasks / desktop — با <code>showView()</code> سوییچ میشوند و در <code>&lt;main&gt;</code> جایگزین یکدیگرند.</div>
+    <div class="box"><b>نماها (View)</b>home / dashboard / tasks / desktop — با <code>showView()</code> سوییچ میشوند و در <code>&lt;main&gt;</code> جایگزین یکدیگرند. میزکار با چهار بخش پروژهها / OKR / CBI / Agentic در نمای دسکتاپ جا دارد.</div>
     <div class="box"><b>اجزای شناور</b>آواتار چت (قابل درگ)، پنجرهٔ تقویم (iframe)، پنجرهٔ گزارش فعالیتها، منوی پروژهها، فرم تنظیمات، status bar.</div>
     <div class="box"><b>قالب</b>تمهای ۶گانه با <code>data-theme</code>، پسزمینهٔ زمانهٔ روز با <code>data-daypart</code>، wallpaper نمای دسکتاپ.</div>
   </div>
@@ -43,6 +43,7 @@
     <div class="box"><b>اسکن پروژهها</b>کش TTL، انتخاب پوشهها، تحلیل هر پوشه، ادغام صلیبی، تولید مهارت.</div>
     <div class="box"><b>کارتابل ورودی</b>تشخیص پروژهٔ اسناد <code>00-inbox</code>، جابهجایی با <code>mv</code>، تسکهای مرتبط.</div>
     <div class="box"><b>مصرف داده</b>فیلترها، تاریخچهٔ اسکن (۴۸س)، لاگ فعالیت، سلامت میانبرها.</div>
+    <div class="box"><b>میزکار</b>جزئیات اهداف و شاخص‌های OKR، ابزارهای تحلیل و ریسک CBI و عامل‌های متصل به هدف با بازبینی و خروجی.</div>
     <div class="box"><b>تقویم/زمان</b>Jalali مشترک، انتخابگر سررسید، جلسات Nexus.</div>
   </div>
 </div>
@@ -83,6 +84,8 @@
   <tr><td><code>app.js — Chat</code></td><td>دو موتور گفتگو، تبها، حالت تسک، تشخیص درخواست ساخت تسک از دل گفتگو</td><td>opencode.js، chatOneFetch، Store(chatTabs/chat)</td></tr>
   <tr><td><code>app.js — Scan</code></td><td>کشف پوشهها، پرامپت هر پوشه، کش <code>scanTimes</code>، رکوردهای <code>scanHistory</code></td><td>opencode.js (fs/list، prompt، model)</td></tr>
   <tr><td><code>app.js — Inbox</code></td><td>جابهجایی اسناد کارتابل با agent دارای مجوز جلسهای + ساخت تسک</td><td>opencode.js (createSession با permissions)</td></tr>
+  <tr><td><code>app.js — میزکار</code></td><td>آیکن اهداف و جزئیات OKR با پیوند به مسائل، تحلیل محلی و تحلیل با دستیار در CBI، و اجرای عامل با بازبینی کاربر و خروجی HTML</td><td><code>okrGoals</code>، <code>goalAgents</code>، <code>tasks</code> در Store و کلاینت OpenCode</td></tr>
+  <tr><td><code>app.js — نمای کلی</code></td><td>آمار مسائل، میانگین تحقق شاخص‌ها، شمار شاخص‌های در مسیر و با ریسک، شمار هدف‌ها و پیوند هر هدف به فهرست مسائل</td><td><code>tasks</code> و <code>okrGoals</code></td></tr>
   <tr><td><code>app.js — Skills</code></td><td>نوشتن <code>SKILL.md</code> با نشانگر مالکیت و بازخوانی برای محافظت از مهارتهای دستی</td><td>fs/write، fs/read، projectSkillIds</td></tr>
   <tr><td><code>borna.js</code></td><td>چرخهٔ پایش/ورود برنا، backoff ۵ دقیقه، قفل <code>navigator.locks</code> و نگهبان generation</td><td>borna-worker.js، permissions API</td></tr>
   <tr><td><code>calendar.js/jalali.js</code></td><td>تبدیل و رندر تقویم جلالی (بر پایهٔ Intl تقویم persian)؛ سازگار با iframe و تب مستقل</td><td>Store(tasks)</td></tr>

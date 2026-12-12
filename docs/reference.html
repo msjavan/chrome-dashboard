@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>مرجع فنی — دستیار هوشمند تب جدید</title>
+<title>مرجع فنی — دستیار هوشمند برنا</title>
 <link rel="stylesheet" href="docs.css">
 </head>
 <body>
@@ -29,6 +29,7 @@
   <tr><th>کلید</th><th>ساختار</th><th>توضیح</th></tr>
   <tr><td><code>settings</code></td><td>object</td><td>تم، آدرس/رمز سرور OpenCode، مسیر پروژهها، پوشهٔ مهارتها، مدل، TTL اسکن، میانبرها، includeTasks، موقعیت آواتار</td></tr>
   <tr><td><code>tasks</code></td><td>Task[]</td><td>باگلاگ (قرارداد در سند مهندسی §۲.۱)</td></tr>
+  <tr><td><code>processingPolicies</code></td><td>{inbox, merge}</td><td>قوانین کارتابل و پردازش هوشمند، از جمله <code>merge.okrLink</code> (پیش‌فرض فعال) و <code>merge.okrLinkRules</code></td></tr>
   <tr><td><code>chatTabs</code></td><td>{tabs:Tab[], active:id}</td><td>تبهای گفتگو با draft/وضعیت/دستیار هر تب</td></tr>
   <tr><td><code>chat</code></td><td>Message[]</td><td>پیامهای تب فعال (legacy/مهاجرت)</td></tr>
   <tr><td><code>sessionID</code></td><td>string</td><td>جلسهٔ OpenCode تب فعال</td></tr>
@@ -45,6 +46,7 @@
   <tr><td><code>marketSettings</code></td><td>{apiKey,assistantId,model}</td><td>دستیار بازارگاه ChatOne</td></tr>
   <tr><td><code>modelLimitWarning</code></td><td>scope-string|null</td><td>پرچم محدودیت مدل به تفکیک مدل</td></tr>
   <tr><td><code>desktopMode</code> / <code>projectsSidebarOpen</code></td><td>bool</td><td>وضعیت نمای دسکتاپ و منوی پروژهها</td></tr>
+  <tr><td><code>okrGoals</code> / <code>goalAgents</code></td><td>Goal[] / Agent[]</td><td>اهداف OKR با شاخصها و عاملهای متصل به هدف (قرارداد در سند مهندسی §۲.۷)</td></tr>
 </table>
 
 <h2>۲. APIهای مصرفی</h2>
@@ -87,6 +89,7 @@
   <tr><td>کارتابل ورودی (build + مجوز جلسهای)</td><td><code>{"moves":[{file,project,destination,status,reason}],"tasks":[{title,note,priority,project,source}]}</code></td></tr>
   <tr><td>حالت تسک جدید از چت</td><td><code>{"tasks":[{title,note,priority,project,due}],"question"}</code></td></tr>
   <tr><td>اتصال پروژه به تسکهای بیپروژه</td><td><code>{"assignments":[{id,project}]}</code></td></tr>
+  <tr><td>پیوند خودکار مسائل با OKR (گام ۳ پردازش هوشمند)</td><td><code>{"links":[{"id":"task-id","goal":"goal-id","kpi":"kpi-id"}]}</code>؛ شناسهٔ مسئله و هدف از داده‌های ورودی می‌آیند. برای پیوند به خود هدف، <code>kpi</code> خالی می‌ماند. هدف خالی یا شاخصی که به هدف تعلق ندارد ثبت نمی‌شود.</td></tr>
   <tr><td>موارد مرتبط بین پروژهها</td><td><code>[{"ids":[...],"title"}]</code> برای ادغام گروهی</td></tr>
   <tr><td>مدیر فایل — خلاصه</td><td>پرامپت متنی مستقیم (فایل را بخوان و خلاصه بده) — بدون JSON</td></tr>
   <tr><td>مدیر فایل — تبدیل</td><td><code>{"status":"done|failed","output":"نام فایل خروجی","detail":"توضیح"}</code></td></tr>
@@ -97,11 +100,14 @@
 <h2>۴. شناسههای مهم DOM</h2>
 <table>
   <tr><th>گروه</th><th>شناسهها</th></tr>
-  <tr><td>نوار بالا</td><td><code>show-home/show-dashboard/show-task-list/inbox-scan-btn/today-label/status-pill/borna-status/market-status/open-terminal-btn/open-settings</code></td></tr>
+  <tr><td>نوار بالا</td><td><code>show-home/show-dashboard/show-task-list/inbox-scan-btn/topbar-search-form(task-search,task-search-clear)/today-label/status-pill/borna-status/market-status/open-terminal-btn/open-settings</code></td></tr>
+  <tr><td>نوار وضعیت</td><td><code>agent-notification-launcher/toggle-projects-menu(project-filter-count)/desk-switch/projects-panel</code></td></tr>
   <tr><td>صفحهٔ اصلی</td><td><code>home-greeting/home-datetime/home-counts/home-focus/quick-add/home-calendar(hcal-*)/meeting-*</code></td></tr>
-  <tr><td>فهرست موارد</td><td><code>task-form(task-title,task-note,task-priority,task-project,task-due,due-picker)/status-filters/priority-filters/merge-result/task-list</code></td></tr>
+  <tr><td>نمای کلی و تحقق OKR</td><td><code>dashboard-progress/dashboard-okr/dashboard-okr-kpis/dashboard-okr-summary(dashboard-okr-ontrack,dashboard-okr-risk,dashboard-okr-goals)</code></td></tr>
+  <tr><td>فهرست موارد</td><td><code>task-form(task-title,task-note,task-priority,task-project,task-due,due-picker)/status-filters/priority-filters/merge-result/task-list/task-files-dialog(task-files-list,task-files-form,task-file-path,task-files-close)</code></td></tr>
   <tr><td>دسکتاپ</td><td><code>desktop/desk-switch/desk-search/desk-grid/desk-window/desk-project-menu(desk-open-folder,desk-filter-project,desk-manage-files)/desk-matches</code></td></tr>
   <tr><td>گفتگو</td><td><code>chat-avatar/chat-panel/chat-tabs/assistant-picker/assistant-name/add-task-mode-btn/chat-messages/chat-input/stop-btn</code></td></tr>
+  <tr><td>میزکار</td><td><code>agent-grid/agent-context-menu/agent-editor-window/agent-form/agent-goal/agent-status/agent-detail-window/agent-list/agent-audit-dialog/okr-create-icon/okr-link-dialog(okr-link-form,okr-link-goal,okr-link-kpi,okr-link-remove,okr-link-cancel)/cbi-analyze/cbi-ai-analyze/cbi-risk-icon(cbi-risk-badge)/cbi-risk-dialog(cbi-risk-list,cbi-risk-close)/cbi-watch-icon(cbi-watch-badge)/cbi-watch-dialog(cbi-projects,cbi-watch-close)/cbi-report</code></td></tr>
   <tr><td>گزارش فعالیتها</td><td><code>open-activity-report/scan-report/activity-tab-*/activity-details-pane(scan-results,inbox-report,scan-history)/activity-log</code></td></tr>
   <tr><td>تقویم</td><td><code>calendar-modal/calendar-frame/cal-title/cal-grid/cal-prev/cal-next/cal-today/cal-max</code></td></tr>
   <tr><td>مدیر فایل</td><td><code>file-manager/fm-title/fm-breadcrumb/fm-file-list/fm-summarize/fm-convert/fm-ask/fm-organize/fm-question-form/fm-result(fm-result-title,fm-result-body,fm-result-task,fm-result-copy)/fm-progress</code></td></tr>
@@ -139,9 +145,9 @@
 <h2>۷. فهرست فایلهای پروژه</h2>
 <table>
   <tr><th>مسیر</th><th>نقش</th></tr>
-  <tr><td><code>manifest.json</code></td><td>MV3؛ newtab override؛ worker برنا؛ مجوزها (host: localhost، 127.0.0.1، irangpu؛ optional: borna.wan.local)</td></tr>
+  <tr><td><code>manifest.json</code></td><td>MV3، جایگزینی تب جدید و worker برنا. مجوزهای میزبان برای OpenCode محلی، ChatOne، تلگرام و بله هستند. دسترسی به <code>borna.wan.local</code> اختیاری است.</td></tr>
   <tr><td><code>newtab.html / styles.css</code></td><td>پوستهٔ کامل رابط و تمها</td></tr>
-  <tr><td><code>js/app.js</code></td><td>منطق اصلی (نماها، گفتگو، اسکن، کارتابل، تاریخچه، سلامت)</td></tr>
+  <tr><td><code>js/app.js</code></td><td>منطق اصلی (نماها، گفتگو، اسکن، کارتابل، میزکار OKR/CBI/Agentic، تاریخچه، سلامت)</td></tr>
   <tr><td><code>js/opencode.js</code></td><td>دروازهٔ OpenCode</td></tr>
   <tr><td><code>js/borna*.js</code> + <code>borna-access.html</code></td><td>یکپارچگی پورتال برنا و جریان مجوز</td></tr>
   <tr><td><code>js/jalali.js / calendar.js / calendar.html/css</code></td><td>زیرسیستم تقویم شمسی</td></tr>
@@ -158,8 +164,9 @@
   <dl>
     <dt><code>okrGoals</code></dt><dd>هدف‌ها با شناسه، عنوان، مهلت و شاخص‌های دارای مقدار فعلی، مقدار هدف و واحد. مهلت جدید به شکل تاریخ میلادی ISO ذخیره و به‌صورت شمسی نمایش داده می‌شود.</dd>
     <dt><code>goalAgents</code></dt><dd>پیکربندی، شناسهٔ هدف، وضعیت اجرا، درخواست بازبینی، سوابق پردازش، گزارش زمان‌دار و خروجی‌های متنی هر عامل.</dd>
-    <dt><code>tasks</code></dt><dd>مسائل عامل می‌توانند شناسهٔ هدف و شاخص، شناسهٔ محدودهٔ ساخت و تأییدهای مرتبط با OKR را داشته باشند.</dd>
+    <dt><code>tasks</code></dt><dd>مسائل میتوانند شناسهٔ هدف و شاخص (<code>agentGoalId</code>/<code>agentKpiId</code>)، پیوست فایل (<code>fileRefs</code> با مسیر کامل و <code>artifactId</code>)، شناسهٔ محدودهٔ ساخت و تأییدهای مرتبط با OKR را داشته باشند؛ پیوند دستی و پیوست فایل از همین فیلدها استفاده میکنند.</dd>
   </dl>
+  <p><b>قاعدهٔ پیشرفت (v1.2.1):</b> پیشرفت شاخص فقط بر پایهٔ خروجیهای ثبتشده (<code>agent.artifacts</code> با <code>taskId</code>) یا تأیید قبلی همان شاخص محاسبه میشود؛ رکورد پیشرفت <code>artifactId</code> دارد.</p>
 </section>
 </main>
 </body>

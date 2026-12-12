@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>دستیار هوشمند تب جدید</title>
+  <title>دستیار هوشمند برنا</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -33,7 +33,6 @@
       </button>
         <nav class="view-nav" aria-label="نمای صفحه">
           <button id="show-dashboard" type="button" class="ghost-btn" aria-controls="dashboard-view" aria-pressed="true">داشبورد</button>
-          <button id="toggle-projects-menu" class="ghost-btn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="projects-panel">پروژه‌ها<span id="project-filter-count"></span></button>
           <button id="show-task-list" type="button" class="ghost-btn" aria-controls="tasks-view" aria-pressed="false">فهرست موارد</button>
         </nav>
         <button id="inbox-scan-btn" class="ghost-btn small-btn" type="button" title="بررسی اسناد 00-inbox و سازماندهی آنها در پروژهها">📥 بررسی کارتابل ورودی</button>
@@ -93,6 +92,11 @@
           <div class="summary-main">
             <h2 id="dashboard-heading" class="summary-title" tabindex="-1">نمای کلی</h2>
             <p id="summary-text" class="summary-sub muted">هنوز موردی ثبت نشده است</p>
+            <dl id="dashboard-okr-summary" class="summary-okr" hidden>
+              <div><dt>شاخص در مسیر</dt><dd id="dashboard-okr-ontrack">۰</dd></div>
+              <div><dt>شاخص با ریسک</dt><dd id="dashboard-okr-risk">۰</dd></div>
+              <div><dt>هدف فعال</dt><dd id="dashboard-okr-goals">۰</dd></div>
+            </dl>
           </div>
           <div class="progress-wrap">
             <div class="progress-meta"><span id="progress-caption">پیشرفت</span><span id="progress-label">۰٪</span></div>
@@ -103,7 +107,9 @@
           <div class="card dashboard-stat"><dt>موارد باز</dt><dd id="dashboard-open">۰</dd></div>
           <div class="card dashboard-stat"><dt>انجام‌شده</dt><dd id="dashboard-done">۰</dd></div>
           <div class="card dashboard-stat dashboard-urgent"><dt>فوری</dt><dd id="dashboard-urgent">۰</dd></div>
+          <div class="card dashboard-stat dashboard-high"><dt>مهم</dt><dd id="dashboard-high">۰</dd></div>
           <div class="card dashboard-stat dashboard-overdue"><dt>گذشته از سررسید</dt><dd id="dashboard-overdue">۰</dd></div>
+          <div class="card dashboard-stat dashboard-progress"><dt>میانگین تحقق شاخص‌ها</dt><dd id="dashboard-progress">—</dd></div>
         </dl>
         <div class="dashboard-columns">
           <section class="card" aria-labelledby="dashboard-focus-heading">
@@ -221,7 +227,7 @@
         <label>هدف OKR <select name="goal" id="agent-goal" required></select></label>
         <label>ماموریت و کلمات مرتبط <input name="objective" required maxlength="360"></label>
         <label>محدودهٔ پروژه (اختیاری) <input name="project" maxlength="160" placeholder="نام دقیق پروژه"></label>
-        <p class="muted small">عامل پیشرفت شاخص را از نسبت مسائل مرتبطِ انجام‌شده برآورد می‌کند. اگر در یادداشت مسئله «عنوان دقیق شاخص: مقدار» ثبت شده باشد، شاهد عددی را در اولویت قرار می‌دهد.</p>
+        <p class="muted small">عامل پیشرفت شاخص را از سهم مسائل مرتبطی برآورد می‌کند که برایشان خروجی ثبت شده یا پیش‌تر برای همان شاخص تأیید شده‌اند. تغییر مقدار شاخص به تأیید شما نیاز دارد.</p>
         <label>سیاست بازبینی <textarea name="policy" required maxlength="1500" rows="2"></textarea></label>
         <label class="agent-auto-create"><input type="checkbox" name="autoCreate" checked> ساخت خودکار مسئله برای هدف یا شاخص بدون مسئلهٔ مرتبط</label>
         <div class="agent-notification-actions">
@@ -247,21 +253,41 @@
     <section id="desk-okr-view" class="desk-okr-view" hidden></section>
     <section id="desk-cbi-view" class="desk-cbi" aria-label="تحلیل هوشمند کسب‌وکار (CBI)" hidden>
       <div class="cbi-metrics">
-        <dl class="cbi-summary">
-          <div class="cbi-widget cbi-open"><dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h7l2 2h9v11H3z M3 7V5h7l2 2"/></svg>کار باز</dt><dd id="cbi-open">—</dd></div>
-          <div class="cbi-widget cbi-urgent"><dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m13 2-9 12h7l-1 8 10-13h-8z"/></svg>کار فوری</dt><dd id="cbi-urgent">—</dd></div>
-          <div class="cbi-widget cbi-high"><dt><svg class="desk-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4m0 1h14l-3 4 3 4H5"/></svg>کار مهم</dt><dd id="cbi-high">—</dd></div>
-          <div class="cbi-widget cbi-late"><dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8v5l3 2 M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0"/></svg>مهلت گذشته</dt><dd id="cbi-late">—</dd></div>
-          <div class="cbi-widget cbi-progress"><dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16 M7 15l4-5 4 2 5-7"/></svg>میانگین تحقق شاخص‌ها</dt><dd id="cbi-progress">—</dd></div>
-        </dl>
-        <section class="cbi-watch">
-          <h3>پروژه‌های نیازمند توجه</h3>
-        <p id="cbi-empty" class="muted" hidden>پروژه‌ای با کار فوری، مهم یا مهلت‌گذشته ثبت نشده است.</p>
-        <ul id="cbi-projects"></ul>
-          <button type="button" class="primary-btn" id="cbi-analyze" aria-controls="cbi-report" aria-expanded="false">تحلیل همهٔ مسائل</button>
-          <button type="button" class="ghost-btn" id="cbi-ai-analyze" aria-controls="cbi-report">تحلیل مسائل با دستیار هوشمند</button>
-        </section>
+        <div class="cbi-icon-grid" role="group" aria-label="ابزارهای تحلیل کسب‌وکار">
+          <button id="cbi-analyze" class="agent-icon" type="button" aria-controls="cbi-report" aria-expanded="false" title="تحلیل همهٔ مسائل">
+            <span class="agent-icon-glyph" aria-hidden="true">📊</span>
+            <bdi>تحلیل همهٔ مسائل</bdi>
+          </button>
+          <button id="cbi-ai-analyze" class="agent-icon" type="button" aria-controls="cbi-report" title="تحلیل مسائل با دستیار هوشمند">
+            <span class="agent-icon-glyph" aria-hidden="true">🤖</span>
+            <bdi>تحلیل با دستیار</bdi>
+          </button>
+          <button id="cbi-risk-icon" class="agent-icon" type="button" aria-haspopup="dialog" aria-controls="cbi-risk-dialog" title="ریسک‌های کسب‌وکار">
+            <span class="agent-icon-glyph" aria-hidden="true">⚠️<span id="cbi-risk-badge" class="agent-icon-count" hidden></span></span>
+            <bdi>ریسک‌های کسب‌وکار</bdi>
+          </button>
+          <button id="cbi-watch-icon" class="agent-icon" type="button" aria-haspopup="dialog" aria-controls="cbi-watch-dialog" title="پروژه‌های نیازمند توجه">
+            <span class="agent-icon-glyph" aria-hidden="true">🚩<span id="cbi-watch-badge" class="agent-icon-count" hidden></span></span>
+            <bdi>پروژه‌های نیازمند توجه</bdi>
+          </button>
+        </div>
       </div>
+      <dialog id="cbi-watch-dialog" class="agent-artifact-dialog cbi-risk-dialog" aria-labelledby="cbi-watch-title">
+        <header>
+          <h3 id="cbi-watch-title">پروژه‌های نیازمند توجه</h3>
+          <button type="button" id="cbi-watch-close" class="icon-btn" aria-label="بستن">×</button>
+        </header>
+        <p id="cbi-empty" class="muted" hidden>پروژه‌ای با کار فوری، مهم یا مهلت‌گذشته ثبت نشده است.</p>
+        <ul id="cbi-projects" class="cbi-watch-list"></ul>
+      </dialog>
+      <dialog id="cbi-risk-dialog" class="agent-artifact-dialog cbi-risk-dialog" aria-labelledby="cbi-risk-title">
+        <header>
+          <h3 id="cbi-risk-title">ریسک‌های کسب‌وکار</h3>
+          <button type="button" id="cbi-risk-close" class="icon-btn" aria-label="بستن">×</button>
+        </header>
+        <ul id="cbi-risk-list"></ul>
+        <p class="muted small">سنجش ریسک از داده‌های خود افزونه: وضعیت شاخص‌ها، مهلت اهداف، پشتوانهٔ مسائل و شواهد خروجی. هر مورد به جزئیات هدف یا فهرست مسائل لینک می‌شود.</p>
+      </dialog>
       <section id="cbi-report" class="desk-side-window cbi-impact" aria-labelledby="cbi-impact-title" hidden>
         <header>
           <h3 id="cbi-impact-title">اثر مسائل بر تحقق اهداف</h3>
@@ -364,6 +390,45 @@
     <button type="button" id="agent-artifact-save" class="primary-btn">ذخیرهٔ فایل HTML</button>
     <p id="agent-artifact-status" role="status"></p>
   </dialog>
+  <dialog id="okr-link-dialog" class="agent-artifact-dialog okr-link-dialog" aria-labelledby="okr-link-title">
+    <header>
+      <h2 id="okr-link-title">پیوند مسئله با OKR</h2>
+    </header>
+    <p id="okr-link-task" class="muted small"></p>
+    <form id="okr-link-form">
+      <label>هدف (Objective)
+        <select id="okr-link-goal" required></select>
+      </label>
+      <label>شاخص کلیدی (اختیاری)
+        <select id="okr-link-kpi"></select>
+      </label>
+      <p class="muted small">مسئلهٔ پیوندشده در کارهای همان شاخص شمرده میشود؛ برای اثرگذاری روی درصد تحقق، خروجی ثبتشده لازم است.</p>
+      <div class="agent-notification-actions">
+        <button type="button" id="okr-link-remove" class="ghost-btn">قطع پیوند</button>
+        <button type="button" id="okr-link-cancel" class="ghost-btn">انصراف</button>
+        <button type="submit" class="primary-btn">ثبت پیوند</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="task-files-dialog" class="agent-artifact-dialog okr-link-dialog" aria-labelledby="task-files-title">
+    <header>
+      <h2 id="task-files-title">فایلهای پیوست مسئله</h2>
+    </header>
+    <p id="task-files-task" class="muted small"></p>
+    <ul id="task-files-list" class="task-files-list"></ul>
+    <form id="task-files-form">
+      <label>مسیر فایل — کامل، یا نسبی به پوشهٔ پروژهها
+        <input id="task-file-path" dir="ltr" spellcheck="false" autocomplete="off" placeholder="مثلاً: MyProject\docs\report.md">
+      </label>
+      <div class="agent-notification-actions">
+        <button type="submit" class="primary-btn">افزودن پیوست</button>
+      </div>
+    </form>
+    <p class="muted small">برچسب 📎 روی مسئله، فایل را با file:// باز میکند (نیازمند «Allow access to file URLs» برای افزونه). خروجیهای عامل، خودکار در پوشهٔ outputs پروژهٔ مسئله ذخیره و پیوست میشوند.</p>
+    <div class="agent-notification-actions">
+      <button type="button" id="task-files-close" class="ghost-btn">بستن</button>
+    </div>
+  </dialog>
   <aside id="agent-notification" aria-labelledby="agent-notification-title" hidden>
     <header>
       <h2 id="agent-notification-title">درخواست بازبینی عامل</h2>
@@ -387,7 +452,8 @@
   </aside>
   <footer class="status-bar">
     <button id="agent-notification-launcher" type="button" class="status-pill" aria-controls="agent-notification" aria-expanded="false" hidden></button>
-    <button id="desk-switch" type="button" aria-controls="desktop">نمای دسکتاپ</button>
+    <button id="toggle-projects-menu" class="status-icon-btn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="projects-panel" title="فیلتر پروژه‌ها" aria-label="فیلتر پروژه‌ها">☰<span id="project-filter-count" hidden></span></button>
+    <button id="desk-switch" type="button" aria-controls="desktop" aria-pressed="false" title="نمای دسکتاپ">🖥</button>
     <button id="borna-status" class="status-pill" type="button" hidden title="بررسی دوبارهٔ شبکهٔ برنا"><span class="status-dot" aria-hidden="true"></span><span id="borna-state" role="status"></span></button>
     <button id="market-status" type="button" class="status-pill" title="بررسی دسترسی دستیار بازارگاه">
       <span class="status-dot" aria-hidden="true"></span><span id="market-state" role="status">اتصال چت وان</span>
@@ -508,10 +574,14 @@
           <legend>پردازش هوشمند مسائل</legend>
           <label class="checkbox-line"><input type="checkbox" id="policy-connect-first"> <span>گام ۱ — اتصال موارد بدون پروژه</span></label>
           <label class="checkbox-line"><input type="checkbox" id="policy-duplicate-merge"> <span>گام ۲ — ادغام موارد تکراری و مقایسهٔ معنایی هر پروژه</span></label>
-          <label class="checkbox-line"><input type="checkbox" id="policy-urgent-fallback"> <span>گام ۳ — برچسب فوری برای موارد بلاتکلیف</span></label>
+          <label class="checkbox-line"><input type="checkbox" id="policy-okr-link"> <span>گام ۳ — پیوند خودکار مسائل باز به اهداف و شاخصهای OKR</span></label>
+          <label class="checkbox-line"><input type="checkbox" id="policy-urgent-fallback"> <span>گام ۴ — برچسب فوری برای موارد بلاتکلیف</span></label>
           <label class="checkbox-line"><input type="checkbox" id="policy-urgent-known-only"> <span>برچسب فوری فقط وقتی پروژههای شناختهشده وجود دارد</span></label>
           <label class="policy-field">قوانین اتصال موارد به پروژه — هر سطر یک سیاست
             <textarea id="policy-assign-rules" rows="3" spellcheck="false"></textarea>
+          </label>
+          <label class="policy-field">قوانین پیوند مسائل با OKR — هر سطر یک سیاست
+            <textarea id="policy-okr-link-rules" rows="4" spellcheck="false"></textarea>
           </label>
           <label class="policy-field">قوانین مقایسهٔ معنایی و ادغام — هر سطر یک سیاست
             <textarea id="policy-compare-rules" rows="7" spellcheck="false"></textarea>

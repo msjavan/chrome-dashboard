@@ -128,7 +128,7 @@ const server = http.createServer(async (req, res) => {
     const id = "mock_" + Math.random().toString(36).slice(2, 10);
     sessions.set(id, { messages: [] });
     return json(res, 200, {
-      data: { id, title: "دستیار تب جدید", time: { created: Date.now() } },
+      data: { id, title: "دستیار هوشمند برنا", time: { created: Date.now() } },
     });
   }
 
