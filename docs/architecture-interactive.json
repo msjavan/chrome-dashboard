@@ -1,0 +1,284 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "معماری دستیار هوشمند برنا ۱٫۱۵٫۰",
+    "output": "docs/architecture-interactive.html",
+    "quality_profile": "showcase",
+    "locale": "fa",
+    "repository": {
+      "url": "https://github.com/msjavan/chrome-dashboard.git",
+      "revision": "d7fa1b34134aa88c2ddf020d644cf885dee95c97",
+      "link_mode": "local-only"
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "ui",
+      "type": "frontend",
+      "label": "تب جدید برنا",
+      "sublabel": "افزونهٔ کروم",
+      "sources": [
+        {
+          "path": "manifest.json",
+          "line": 2,
+          "end_line": 8
+        },
+        {
+          "path": "newtab.html",
+          "line": 1004,
+          "end_line": 1014
+        }
+      ],
+      "explanation": "رابط میزکار، فهرست مسائل، آواتار، جعبه ابزار و پنل پایش در صفحهٔ تب جدید افزونه در دسترس‌اند."
+    },
+    {
+      "id": "app",
+      "type": "backend",
+      "label": "کنترل‌کنندهٔ افزونه",
+      "sublabel": "مسائل و گفتگو",
+      "sources": [
+        {
+          "path": "js/app.js",
+          "line": 1,
+          "end_line": 5
+        },
+        {
+          "path": "js/app.js",
+          "line": 3856,
+          "end_line": 3894
+        },
+        {
+          "path": "js/app.js",
+          "line": 8288,
+          "end_line": 8321
+        }
+      ],
+      "explanation": "این لایه تعامل با رابط، چرخهٔ گفتگو و نوشتن مسائل را هماهنگ می‌کند. درخواست‌های تغییر داده از همین صفحه شروع می‌شوند."
+    },
+    {
+      "id": "store",
+      "type": "database",
+      "label": "ذخیره‌سازی مرورگر",
+      "sublabel": "chrome.storage.local",
+      "sources": [
+        {
+          "path": "js/storage.js",
+          "line": 1,
+          "end_line": 29
+        },
+        {
+          "path": "js/app.js",
+          "line": 8299,
+          "end_line": 8316
+        }
+      ],
+      "explanation": "باگلاگ، تنظیمات و جلسات گفتگو در ذخیره‌سازی افزونهٔ مرورگر نگهداری می‌شوند."
+    },
+    {
+      "id": "external",
+      "type": "external",
+      "label": "سرویس‌های گفتگو و ورودی",
+      "sublabel": "OpenCode و ChatOne",
+      "sources": [
+        {
+          "path": "js/opencode.js",
+          "line": 42,
+          "end_line": 90
+        },
+        {
+          "path": "js/app.js",
+          "line": 5138,
+          "end_line": 5158
+        },
+        {
+          "path": "js/app.js",
+          "line": 6386,
+          "end_line": 6398
+        }
+      ],
+      "explanation": "OpenCode با نشانی پیکربندی‌شده فراخوانی می‌شود. ChatOne و ورودی تلگرام و بله از مسیرهای جداگانه و با تنظیمات خودشان استفاده می‌کنند."
+    },
+    {
+      "id": "monitor",
+      "type": "backend",
+      "label": "پایش NOC و SOC",
+      "sublabel": "سلامت، رخداد، ترافیک",
+      "sources": [
+        {
+          "path": "js/monitor.js",
+          "line": 224,
+          "end_line": 263
+        },
+        {
+          "path": "js/monitor.js",
+          "line": 510,
+          "end_line": 552
+        },
+        {
+          "path": "js/monitor-network-view.js",
+          "line": 1,
+          "end_line": 12
+        }
+      ],
+      "explanation": "نتیجهٔ بررسی سرویس‌ها، تاریخچهٔ سلامت و رخدادهای عملیاتی کنار هشدارهای SOC دیده می‌شوند. هشدار SOC از فایل یا جمع‌آورندهٔ HTTP محلی دریافت می‌شود و رخداد می‌تواند به مسئلهٔ پیگیری تبدیل شود."
+    },
+    {
+      "id": "traffic",
+      "type": "database",
+      "label": "تاریخچهٔ ترافیک",
+      "sublabel": "IndexedDB · ۲۴ ساعت",
+      "sources": [
+        {
+          "path": "js/monitor-traffic.js",
+          "line": 8,
+          "end_line": 54
+        },
+        {
+          "path": "js/monitor-traffic.js",
+          "line": 71,
+          "end_line": 101
+        }
+      ],
+      "explanation": "لایهٔ ثبت درخواست، فرادادهٔ مقصد، روش HTTP، نتیجه، زمان و حجم قابل‌مشاهده را نگهداری می‌کند. بدنه، سرآیند احراز هویت و پارامترهای URL ذخیره نمی‌شوند."
+    },
+    {
+      "id": "host",
+      "type": "backend",
+      "label": "گردآورندهٔ ویندوز",
+      "sublabel": "اختیاری · loopback",
+      "sources": [
+        {
+          "path": "js/host-security.js",
+          "line": 90,
+          "end_line": 116
+        },
+        {
+          "path": "tools/host-security.js",
+          "line": 13,
+          "end_line": 31
+        },
+        {
+          "path": "tools/host-security.js",
+          "line": 57,
+          "end_line": 87
+        }
+      ],
+      "explanation": "کاربر گردآورندهٔ محلی را اجرا می‌کند و کلید را در تب امنیت میزبان وارد می‌کند. درخواست فقط‌خواندنی به 127.0.0.1:8766 اطلاعات ویندوز، فایروال، Defender، راه‌اندازی امن و پردازش‌ها را برمی‌گرداند."
+    },
+    {
+      "id": "worker",
+      "type": "backend",
+      "label": "Service Worker برنا",
+      "sublabel": "مسیرهای ثابت پورتال",
+      "sources": [
+        {
+          "path": "manifest.json",
+          "line": 18,
+          "end_line": 22
+        },
+        {
+          "path": "js/borna-worker.js",
+          "line": 1,
+          "end_line": 24
+        },
+        {
+          "path": "js/borna.js",
+          "line": 21,
+          "end_line": 42
+        }
+      ],
+      "explanation": "Worker فقط پیام‌های تب جدید همین افزونه را برای مسیرهای مجاز می‌پذیرد، پاسخ HTML پورتال را تحلیل می‌کند و وضعیت تشخیص‌داده‌شده را برمی‌گرداند."
+    },
+    {
+      "id": "portal",
+      "type": "external",
+      "label": "پورتال برنا",
+      "sublabel": "borna.wan.local",
+      "sources": [
+        {
+          "path": "manifest.json",
+          "line": 19,
+          "end_line": 23
+        },
+        {
+          "path": "js/borna-worker.js",
+          "line": 10,
+          "end_line": 21
+        }
+      ],
+      "explanation": "پایش و ورود نیازمند تنظیم و مجوز اختیاری این میزبان است. بررسی و ورود از طریق Worker انجام می‌گیرد."
+    }
+  ],
+  "connections": [
+    {
+      "id": "ui-app",
+      "from": "ui",
+      "to": "app",
+      "label": "فرمان کاربر"
+    },
+    {
+      "id": "app-store",
+      "from": "app",
+      "to": "store",
+      "label": "خواندن و ثبت"
+    },
+    {
+      "id": "app-external",
+      "from": "app",
+      "to": "external",
+      "label": "درخواست HTTP"
+    },
+    {
+      "id": "app-monitor",
+      "from": "app",
+      "to": "monitor",
+      "label": "وضعیت و مسائل"
+    },
+    {
+      "id": "monitor-traffic",
+      "from": "monitor",
+      "to": "traffic",
+      "label": "خواندن فراداده"
+    },
+    {
+      "id": "monitor-host",
+      "from": "monitor",
+      "to": "host",
+      "label": "درخواست با کلید"
+    },
+    {
+      "id": "app-worker",
+      "from": "app",
+      "to": "worker",
+      "label": "پیام افزونه"
+    },
+    {
+      "id": "worker-portal",
+      "from": "worker",
+      "to": "portal",
+      "label": "HTTP با مجوز"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "حریم داده",
+      "items": [
+        "مسائل و تنظیمات در ذخیره‌سازی مرورگرند.",
+        "فرادادهٔ ترافیک در IndexedDB بازهٔ ۲۴ ساعته نگهداری می‌شود."
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "منشأ مستند",
+      "items": [
+        "شواهد از عکس ثابت محلی فایل‌های نسخهٔ ۱٫۱۵٫۰ گرفته شده‌اند.",
+        "این شناسه متعلق به کامیت انتشار GitHub نیست."
+      ]
+    }
+  ]
+}

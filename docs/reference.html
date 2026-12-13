@@ -29,6 +29,7 @@
   <tr><th>کلید</th><th>ساختار</th><th>توضیح</th></tr>
   <tr><td><code>settings</code></td><td>object</td><td>تم، آدرس/رمز سرور OpenCode، مسیر پروژهها، پوشهٔ مهارتها، مدل، TTL اسکن، میانبرها، includeTasks، موقعیت آواتار</td></tr>
   <tr><td><code>tasks</code></td><td>Task[]</td><td>باگلاگ (قرارداد در سند مهندسی §۲.۱)</td></tr>
+  <tr><td><code>nocSocMonitor</code></td><td>{incidents, feedUrl, importedAt}</td><td>رخدادها، خط زمانی، پیوند مسئله، نشانی اختیاری جمع‌آورندهٔ محلی و زمان آخرین ورود فایل SOC</td></tr>
   <tr><td><code>processingPolicies</code></td><td>{inbox, merge}</td><td>قوانین کارتابل و پردازش هوشمند، از جمله <code>merge.okrLink</code> (پیش‌فرض فعال) و <code>merge.okrLinkRules</code></td></tr>
   <tr><td><code>chatTabs</code></td><td>{tabs:Tab[], active:id}</td><td>تبهای گفتگو با draft/وضعیت/دستیار هر تب</td></tr>
   <tr><td><code>chat</code></td><td>Message[]</td><td>پیامهای تب فعال (legacy/مهاجرت)</td></tr>
@@ -40,7 +41,7 @@
   <tr><td><code>projectSeenAt</code></td><td>{folder:epoch}</td><td>مبنای بج اعلان موارد جدید هر پروژه</td></tr>
   <tr><td><code>activityLog</code></td><td>{at,message}[]</td><td>لاگ رویدادها (≤۲۵۰)</td></tr>
   <tr><td><code>activityTab</code> / <code>chatPanelMaximized</code> / <code>calendarMaximized</code></td><td>string/bool</td><td>وضعیت ماندگار پنجرهها</td></tr>
-  <tr><td><code>shortcutHealth</code></td><td>{url:{state,at}}</td><td>کش چراغ سلامت میانبرها (TTL ۲ دقیقه)</td></tr>
+  <tr><td><code>shortcutHealth</code></td><td>{url:{state,at,history?:[{state,at}]}}</td><td>کش چراغ سلامت میانبرها با اعتبار ۲ دقیقه و نتایج بازهٔ ۲۴ ساعت اخیر برای هر نشانی وب</td></tr>
   <tr><td><code>meetings</code></td><td>{date,time,title,project,url}[]</td><td>جلسات Nexus روی تقویم</td></tr>
   <tr><td><code>bornaConfig</code> / <code>bornaLastAttempt</code></td><td>{enabled,user,password} / epoch</td><td>تنظیمات و backoff ورود برنا</td></tr>
   <tr><td><code>marketSettings</code></td><td>{apiKey,assistantId,model}</td><td>دستیار بازارگاه ChatOne</td></tr>

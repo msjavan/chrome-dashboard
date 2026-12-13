@@ -30,24 +30,9 @@ const Borna = (() => {
     return response;
   }
 
-  function isPortalEndpoint(value, path) {
-    try { return new URL(value, origin).href === origin + path; }
-    catch { return false; }
-  }
-
   async function classify(path) {
     const response = await request(path);
-    if (!response.ok) return "unknown";
-    const doc = new DOMParser().parseFromString(response.html, "text/html");
-    for (const el of doc.querySelectorAll("form[action], a[href]")) {
-      const target = el.getAttribute("action") || el.getAttribute("href");
-      if (isPortalEndpoint(target, "/logout")) return "online";
-    }
-    const form = doc.querySelector('form[name="login"]');
-    if (form && form.method.toLowerCase() === "post" && isPortalEndpoint(form.getAttribute("action"), "/login") &&
-        form.querySelector('input[name="username"]') && form.querySelector('input[name="password"][type="password"]') &&
-        !form.hasAttribute("onsubmit") && doc.body.textContent.includes("MikroTik RouterOS")) return "login";
-    return "unknown";
+    return response.state;
   }
 
   async function check(manual = false) {
@@ -92,7 +77,7 @@ const Borna = (() => {
         }
         if (version !== generation) return;
         if (state === "online") { show("متصل", "online"); return; }
-        if (state !== "login") { show("پورتال شناسایی نشد"); return; }
+        if (state !== "login") { show("پورتال شناسایی نشد", "offline"); return; }
         show("نیاز به ورود", "limited");
         if (!config.user || !config.password) { detail = "اطلاعات ورود در تنظیمات کامل نیست."; return; }
         if (!manualFeedback && Date.now() - await Store.get("bornaLastAttempt", 0) < 300000) return;
@@ -109,7 +94,7 @@ const Borna = (() => {
     } catch (error) {
       if (version === generation) {
         detail = [detail, stage].filter(Boolean).join(" · ") + " · " + (error?.name || "Error") + " · " + String(error?.message || "").slice(0, 160);
-        show(error?.name === "TimeoutError" ? "مهلت بررسی تمام شد" : "بررسی دسترسی ناموفق بود");
+        show(error?.name === "TimeoutError" ? "مهلت بررسی تمام شد" : "بررسی دسترسی ناموفق بود", "offline");
       }
     } finally {
       if (version === generation) {

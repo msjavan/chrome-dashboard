@@ -1,24 +1,56 @@
 {
   "manifest_version": 3,
   "name": "دستیار هوشمند برنا",
-  "version": "1.8.0",
+  "version": "1.16.38",
   "description": "صفحه تب جدیدی که مهمترین مسائل شما را یادآوری میکند و امکان پرسش مستقیم از OpenCode را فراهم میکند.",
   "chrome_url_overrides": {
     "newtab": "newtab.html"
   },
   "permissions": [
-    "storage"
+    "storage",
+    "alarms",
+    "offscreen",
+    "scripting"
   ],
   "host_permissions": [
     "http://localhost/*",
     "http://127.0.0.1/*",
     "https://services.irangpu.com/*",
     "https://api.telegram.org/*",
-    "https://tapi.bale.ai/*"
+    "https://tapi.bale.ai/*",
+    "https://ito.gov.ir/*",
+    "https://afta.gov.ir/*",
+    "https://www.irannsr.org/*",
+    "https://tehran.irannsr.org/*",
+    "https://www.ict.gov.ir/*",
+    "https://peivast.com/*",
+    "https://www.mehrnews.com/*",
+    "https://www.zoomit.ir/*",
+    "https://digiato.com/*",
+    "https://way2pay.ir/*",
+    "https://aws.amazon.com/*",
+    "https://techcommunity.microsoft.com/*",
+    "https://docs.cloud.google.com/*",
+    "https://www.cncf.io/*",
+    "https://www.datacenterdynamics.com/*",
+    "https://www.datacenterknowledge.com/*",
+    "https://journal.uptimeinstitute.com/*",
+    "https://gds.blog.gov.uk/*",
+    "https://www.nist.gov/*",
+    "https://www.ncsc.gov.uk/*",
+    "https://blog.cloudflare.com/*",
+    "https://www.technologyreview.com/*",
+    "https://hooshio.com/*",
+    "https://news.mit.edu/*",
+    "https://quantumcomputingreport.com/*",
+    "https://thequantuminsider.com/*",
+    "https://deepmind.google/*",
+    "https://openai.com/*"
   ],
-  "background": { "service_worker": "js/borna-worker.js" },
+  "background": { "service_worker": "js/borna-worker.js", "type": "module" },
   "optional_host_permissions": [
-    "http://borna.wan.local/*"
+    "http://borna.wan.local/*",
+    "https://web.bale.ai/*"
   ],
   "icons": {
     "16": "icons/icon16.png",

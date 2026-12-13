@@ -1,3 +1,10 @@
+import "./news-worker.js";
+import { observeWorkReport } from "./work-report-history.js";
+import { classifyPortal, portalOrigin } from "./borna-portal.js";
+import { monitoredFetch } from "./monitor-traffic.js";
+
+observeWorkReport();
+
 // Only the extension's new-tab page may request these fixed portal operations.
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
   if (sender.id !== chrome.runtime.id || sender.url !== chrome.runtime.getURL("newtab.html") ||
@@ -13,8 +20,9 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
       options.method = "POST";
       options.body = new URLSearchParams({username:bornaConfig.user, password:bornaConfig.password, dst:"", popup:"false"});
     }
-    const res = await fetch("http://borna.wan.local" + message.path, options);
-    return {ok:res.ok, html:res.ok && !message.login ? await res.text() : ""};
+    const res = await monitoredFetch("پورتال برنا", message.path, portalOrigin + message.path, options);
+    const state = res.ok && !message.login ? classifyPortal(await res.text()) : "unknown";
+    return {ok:res.ok, state};
   }
   portalRequest().then(respond, error => respond({error:error.message, name:error.name}));
   return true;

@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>کاهش پیچیدگی | راهنمای اجرایی ابزارهای مدیریت کسب‌وکار</title>
+<meta name="description" content="یک راهکار مبتنی بر مهندسی مجدد فرآیندهای کسب و کار است. کاهش پیچیدگی به شرکت‌ها کمک می‌کند تا استراتژی، سازماندهی، محصولات، فرایندها و فن‌آوری اطلاعات شان را ساده‌تر کنند.">
+<meta name="author" content="مرتضی سرگلزایی جوان">
+<link rel="canonical" href="https://msjavan.ir/bt2/tools/complexity-reduction.html">
+<meta property="og:title" content="کاهش پیچیدگی | راهنمای اجرایی ابزارهای مدیریت کسب‌وکار">
+<meta property="og:description" content="یک راهکار مبتنی بر مهندسی مجدد فرآیندهای کسب و کار است. کاهش پیچیدگی به شرکت‌ها کمک می‌کند تا استراتژی، سازماندهی، محصولات، فرایندها و فن‌آوری اطلاعات شان را ساده‌تر کنند.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://msjavan.ir/bt2/tools/complexity-reduction.html">
+<meta property="og:locale" content="fa_IR">
+<meta property="og:site_name" content="راهنمای اجرایی ابزارهای مدیریت کسب‌وکار">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="کاهش پیچیدگی | راهنمای اجرایی ابزارهای مدیریت کسب‌وکار">
+<meta name="twitter:description" content="یک راهکار مبتنی بر مهندسی مجدد فرآیندهای کسب و کار است. کاهش پیچیدگی به شرکت‌ها کمک می‌کند تا استراتژی، سازماندهی، محصولات، فرایندها و فن‌آوری اطلاعات شان را ساده‌تر کنند.">
+<meta name="theme-color" content="#0B3D5C">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<script src="complexity-reduction-inline-0.js"></script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "کاهش پیچیدگی", "inLanguage": "fa", "description": "یک راهکار مبتنی بر مهندسی مجدد فرآیندهای کسب و کار است. کاهش پیچیدگی به شرکت‌ها کمک می‌کند تا استراتژی، سازماندهی، محصولات، فرایندها و فن‌آوری اطلاعات شان را ساده‌تر کنند.", "author": [{"@type": "Person", "name": "مرتضی سرگلزایی جوان"}], "isPartOf": {"@type": "Book", "name": "راهنمای اجرایی ابزارهای مدیریت کسب‌وکار", "url": "https://msjavan.ir/bt2/"}, "mainEntityOfPage": "https://msjavan.ir/bt2/tools/complexity-reduction.html"}</script>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="apple-touch-icon" href="../assets/icon-192.png"><meta name="theme-color" content="#102e32"><style>@font-face{font-family:Vazirmatn;src:url("../assets/vazirmatn.woff2") format("woff2");font-weight:100 900;font-display:swap} .app-home{display:inline-block;margin:1rem;color:inherit;padding:.55rem 1rem;border:1px solid currentColor;border-radius:.65rem}</style></head>
+<body><a class="app-home" href="../index.html">خانهٔ جعبه‌ابزار</a><a class="app-home" href="../implementation.html?tool=tools/complexity-reduction.html">برنامه‌ریزی اجرا</a>
+<a class="skip" href="#main">پرش به محتوا</a>
+<div class="progress" aria-hidden="true"><i id="progressBar"></i></div>
+<nav class="nav" id="nav" aria-label="منوی اصلی">
+  <div class="wrap">
+    <a class="nav-brand" href="../book.html"><span class="dot"></span>جعبه ابزار کسب‌وکار</a>
+    <div class="nav-links" id="navLinks">
+      <a href="../book.html#about">درباره کتاب</a><a href="../book.html#tools">ابزارها</a><a href="../book.html#trends">آمار تازه</a><a href="../book.html#ranking">رتبه‌بندی</a><a href="../book.html#authors">نویسندگان</a><a href="../assess.html">خودارزیابی</a>
+      <a class="main-link" href="https://msjavan.ir" rel="noopener">سایت دکتر جوان ←</a>
+      <button class="theme-btn" id="themeBtn" aria-label="تغییر تم"><svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
+    </div>
+    <button class="nav-toggle" id="navToggle" aria-label="منو" aria-expanded="false" aria-controls="navLinks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg></button>
+  </div>
+</nav>
+<header class="tool-hero">
+  <div class="wrap">
+    <div class="crumbs"><a href="../book.html">جعبه ابزار کسب‌وکار</a><span class="sep">‹</span><a href="../book.html#tools">ابزارها</a><span class="sep">‹</span><span>کاهش پیچیدگی</span></div>
+    <div class="chips"><span class="chip">ابزار ۷ از ۱۸</span><span class="tool-group g-process" style="font-size:.74rem;padding:4px 12px">فرآیند و تحول</span><span class="chip soft">⏱ حدود ۳ دقیقه مطالعه</span></div>
+    <h1><span class="ico" aria-hidden="true">✂️</span>کاهش پیچیدگی</h1>
+    <div class="en">Complexity Reduction</div>
+    <p class="lead">یک راهکار مبتنی بر مهندسی مجدد فرآیندهای کسب و کار است. کاهش پیچیدگی به شرکت‌ها کمک می‌کند تا استراتژی، سازماندهی، محصولات، فرایندها و فن‌آوری اطلاعات شان را ساده‌تر کنند.</p>
+  </div>
+</header>
+<main id="main">
+<div class="wrap tool-layout">
+  <div>
+<section class="tsec reveal " id="intro"><h2><span class="sico">📘</span>معرفی ابزار</h2>
+<p>یک راهکار مبتنی بر مهندسی مجدد فرآیندهای کسب و کار است. کاهش پیچیدگی به شرکت‌ها کمک می‌کند تا استراتژی، سازماندهی، محصولات، فرایندها و فن‌آوری اطلاعات شان را ساده‌تر کنند. کاهش پیچیدگی هر کدام از این موضوعات فرصت‌هایی را برای ساده‌سازی در موضوعات دیگر ایجاد می‌کند. پیچیدگی بیش از حد، غالبا ناشی از بروکراسی‌هایی است که به طور غیر ضروری مدل عملیاتی شرکت را پیچیده و منجر به رشد می‌کند. لذا هزینه‌ها بیشتر و بازده کم‌تر می‌شود. کاهش پیچیدگی نقطه عطفی را می‌یابد که در آن محصولات یا خدمات بطور کامل نیازهای مشتری را با کم‌ترین هزینه برآورده می‌کنند. به عنوان مثال، با ساده کردن خطوط تولید می‌توان ساختار سازمان و تصمیمات را برای ارایه خدمت به مشتریان اصلی خود ساده‌تر کرد و در عین حال تقاضاهای مربوط به فرآیندهای کسب‌وکار و سیستم‌های اطلاعاتی را نیز کاهش داد.</p>
+</section>
+<section class="tsec reveal upd" id="update"><h2><span class="sico">🆕</span>به‌روزرسانی ۱۴۰۵</h2>
+<p class="upd-note">این بخش در نسخهٔ آنلاین ۱۴۰۵ افزوده شده است. متن اصلی کتاب (آبان ۱۳۹۹) در بخش‌های بعد بدون تغییر آمده است.</p><h3 class="upd-h">آمار و شواهد تازه</h3><ul class="upd-stats"><li>در نظرسنجی McKinsey فقط حدود یک‌سوم سازمان‌ها هوش مصنوعی را در مقیاس سازمانی توسعه داده‌اند؛ بقیه در مرحلهٔ آزمایش یا مقیاس جزئی‌اند. <span class="cite">(منبع: <a class="ext" href="https://www.mckinsey.com/capabilities/quantumblack/our-insights/the-state-of-ai" target="_blank" rel="noopener noreferrer">McKinsey</a>)</span></li><li>در ۱۸‌امین State of Agile، از هر پنج نفر یک نفر می‌گوید به داده‌های خود «اصلاً اعتماد ندارد». <span class="cite">(منبع: <a class="ext" href="https://www.itpro.com/software/development/ai-is-transforming-agile-development-practices-as-teams-battle-mounting-delivery-cycle-pressure-and-roi-concerns" target="_blank" rel="noopener noreferrer">ITPro</a>)</span></li></ul><h3 class="upd-h">چه چیزی تغییر کرده؟</h3><p>کاهش پیچیدگی اکنون شامل «بدهی فناوری و ابزاری» هم می‌شود: سازمان‌هایی که هر سال چند ابزار هوش مصنوعی جدا می‌خرند، پیچیدگی جدیدی می‌سازند. پیش از افزودن ابزار تازه، مرور فهرست ابزارها، محصولات و گزارش‌ها برای حذف یا ادغام توصیه می‌شود. (این بند جمع‌بندی ویراستار است، نه یافتهٔ آماری.)</p><h3 class="upd-h">نمونه ابزارها و نرم‌افزارهای امروزی</h3><div class="upd-tools"><span class="upd-tool">ماتریس حذف/ادغام محصول و فرآیند</span><span class="upd-tool">تحلیل پارتو روی گزارش‌ها و ابزارها</span><span class="upd-tool">کاوش فرآیند برای یافتن مسیرهای اضافه</span></div><p class="upd-hint">نام‌ها صرفاً نمونه‌اند و توصیه یا تبلیغ تجاری نیستند؛ شرایط دسترسی و تحریم‌ها را برای سازمان خود بررسی کنید.</p><p class="upd-src-h">منابع این بخش</p><ol class="refs upd-src"><li id="usrc-1" dir="ltr"><a class="ext" href="https://www.mckinsey.com/capabilities/quantumblack/our-insights/the-state-of-ai" target="_blank" rel="noopener noreferrer">McKinsey — The state of AI in 2025: Agents, innovation, and transformation (Nov 2025)</a></li><li id="usrc-2" dir="ltr"><a class="ext" href="https://www.itpro.com/software/development/ai-is-transforming-agile-development-practices-as-teams-battle-mounting-delivery-cycle-pressure-and-roi-concerns" target="_blank" rel="noopener noreferrer">ITPro — AI is transforming Agile development practices</a></li></ol>
+</section>
+<section class="tsec reveal " id="process"><h2><span class="sico">🧩</span>فرآیند اجرا</h2>
+<ol class="steps"><li>شناخت منابع پیچیدگی و بررسی توازن بین عملیات و ایجاد تنوع (سفارشی سازی) برای مشتریان</li><li>شناسایی فرصت‌ها برای ساده‌سازی محصولات، ساختارهای سازمان، فرایندهای کسب‌وکار و سیستم‌های اطلاعاتی برای صرفه‌جویی در هزینه‌ها و افزایش تمرکز بر روی مشتریان</li><li>اقدام برای جلوگیری از بازگشت پیچیدگی به محصولات جدید و دیگر فعالیت‌های توسعه‌ای</li><li>ساده‌سازی فرآیندهای تصمیم‌گیری با مشخص کردن نقش‌ها و فرایندها</li></ol>
+<p>کاهش پیچیدگی کمک می کند تا هزینه‌های پنهان را آشکار سازیم و به شرکت‌ها این امکان را می دهد تا تعیین کنند که چه کالاهایی درآمدزایی می‌کنند ، مشتریان واقعاً چه چیزی را ارزش می گذارند و تنگناهای سازمانی یا فرایندی را در راه اقدامات مؤثر قرار می دهند و زمینه را برای رشد و سود بیشتر فراهم می‌کند.</p>
+</section>
+<section class="tsec reveal " id="uses"><h2><span class="sico">💼</span>موارد استفاده در کسب‌وکار</h2>
+<ul class="checks"><li>شناسایی و تقویت توانایی‌های اصلی</li><li>ساخت کسب و کار حول نیاز مشتری</li><li>ایجاد رویکردی منظم در ارایه محصولات یا خدمات جدید و کاستن مواردی که برای مشتریان فاقد ارزش است</li><li>طراحی ساختار سازمانی برای حمایت از تصمیمات مهم</li><li>حداکثر کردن کارآیی فرآیندها</li><li>تنظیم سیستم‌های اطلاعاتی با اهداف کسب و کار</li></ul>
+</section>
+<section class="tsec reveal " id="popularity"><h2><span class="sico">📈</span>میزان محبوبیت در طی زمان</h2>
+<figure class="fig"><div class="fig-frame"><img src="../assets/img/complexity-reduction-popularity.webp" width="530" height="266" style="aspect-ratio:530/266" loading="lazy" alt="نمودار میزان محبوبیت ابزار «کاهش پیچیدگی» در طی زمان"></div><figcaption>منبع نمودار: Bain &amp; Company (مرجع شمارهٔ ۱ همین صفحه)</figcaption></figure>
+</section>
+<section class="tsec reveal " id="sample"><h2><span class="sico">🧪</span>نمونه ابزار / الگو</h2>
+<figure class="fig"><div class="fig-frame"><img src="../assets/img/complexity-reduction-sample.webp" width="448" height="382" style="aspect-ratio:448/382" loading="lazy" alt="نمونهٔ الگو و ابزار «کاهش پیچیدگی»"></div></figure><div class="sample-caption"><p>نمونه یک چارچوب جهت تحلیل ابعاد پیچیدگی کسب و کار و کمک به اولویت دادن به موضوعات جهت کاهش پیچیدگی فرآیندها و تصمیم‌گیری ها. معمولا در یک بعد سطح پیچیدگی هر موضوع نشان داده می‌شود و در بعد دیگر سطح اهمیت یا ارزش هر موضوع برای کسب و کار به نسبت دیگر موضوعات.</p></div>
+</section>
+<section class="tsec reveal " id="download"><h2><span class="sico">⬇️</span>چک‌لیست قابل‌دانلود</h2>
+<p>چک‌لیست اجرایی این ابزار را دانلود و در سازمان خود تکمیل کنید. گام‌ها از فرآیند اجرای همین صفحه برداشته شده‌اند و ستون‌های مسئول، موعد و وضعیت برای پیگیری تیمی خالی گذاشته شده است.</p><a class="btn btn-solid dl-btn" href="../assets/dl/complexity-reduction-checklist.docx" download>⬇ دانلود چک‌لیست (Word) · کاهش پیچیدگی</a>
+</section>
+<section class="tsec reveal " id="refs"><h2><span class="sico">📚</span>مراجع مطالعه بیشتر</h2>
+<ol class="refs"><li id="ref-1" dir="ltr">Bain & Company, <em>Complexity Reduction</em>: <a class="ext" dir="ltr" href="https://www.bain.com/insights/management-tools-complexity-reduction" target="_blank" rel="noopener noreferrer">https://www.bain.com/insights/management-tools-complexity-reduction</a></li><li id="ref-2" dir="ltr">Compact, <em>A Structured Approach to Reducing SAP Complexity</em>: https:// compact.nl/en/articles/a-structured-approach-to-reducing-sap-complexity/</li><li id="ref-3" dir="ltr">Ashkenas, Ron. <em>Simply Effective: How to Cut Through Complexity in Your Organization and Get Things Done</em>. Harvard Business School Press, 2009.</li><li id="ref-4" dir="ltr">Collinson, Simon, and Melvin Jay. <em>From Complexity to Simplicity: Unleash Your Organisation’s Potential</em>. Palgrave Macmillan, 2012.</li><li id="ref-5" dir="ltr">George, Michael L., and Stephen A. Wilson. <em>Conquering Complexity in Your Business: How Wal-Mart, Toyota, and Other Top Companies Are Breaking Through the Ceiling on Profits and Growth</em>. McGraw-Hill, 2004.</li><li id="ref-6" dir="ltr">Gottfredson, Mark, and Keith Aspinall. “<a href="https://hbr.org/2005/11/innovation-versus-complexity-what-is-too-much-of-a-good-thing">Innovation Versus Complexity: What Is Too Much of a Good Thing?</a>” <em>Harvard Business Review</em>, November 2005.</li><li id="ref-7" dir="ltr">Mariotti, John L. <em>The Complexity Crisis: Why Too Many Products, Markets, and Customers Are Crippling Your Company—and What to Do About It</em>. Adams Media, 2008.</li></ol>
+</section>
+  </div>
+  <aside class="toc" aria-label="فهرست این صفحه">
+    <h4>در این صفحه</h4>
+    <a href="#intro">معرفی ابزار</a><a href="#update">به‌روزرسانی ۱۴۰۵</a><a href="#process">فرآیند اجرا</a><a href="#uses">موارد استفاده در کسب‌وکار</a><a href="#popularity">میزان محبوبیت در طی زمان</a><a href="#sample">نمونه ابزار / الگو</a><a href="#download">چک‌لیست قابل‌دانلود</a><a href="#refs">مراجع مطالعه بیشتر</a>
+    <a class="back" href="../book.html#tools">← همهٔ ابزارها</a>
+  </aside>
+</div>
+<div class="wrap"><nav class="pn" aria-label="ابزار قبلی و بعدی"><a class="prev" href="change-management.html" rel="prev"><small>→ ابزار قبلی</small><span>🔀 مدیریت تغییرات</span></a><a class="next" href="core-competencies.html" rel="next"><small>ابزار بعدی ←</small><span>💎 پروفایل شایستگی‌های اصلی</span></a></nav></div>
+</main>
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div>
+        <h5>راهنمای اجرایی ابزارهای مدیریت کسب‌وکار</h5>
+        <p>معرفی ۱۸ ابزار پرکاربرد مدیریتی با فرآیند اجرا، موارد کاربرد، روند محبوبیت، نمونه الگو و مراجع مطالعه. تألیف: دکتر مرتضی سرگلزایی جوان؛ مرکز نوآوری و شتاب‌دهی برنا.</p>
+      </div>
+      <div>
+        <h5>دسترسی سریع</h5>
+        <ul>
+          <li><a href="../book.html#about">درباره کتاب</a></li>
+          <li><a href="../book.html#tools">ابزارها</a></li>
+          <li><a href="../book.html#trends">آمار و روندهای تازه</a></li>
+          <li><a href="../assess.html">خودارزیابی انتخاب ابزار</a></li>
+          <li><a href="../book.html#ranking">رتبه‌بندی ابزارها</a></li>
+          <li><a href="../book.html#authors">نویسندگان</a></li>
+        </ul>
+      </div>
+      <div>
+        <h5>کتاب‌های دیگر</h5>
+        <ul>
+          <li><a href="https://msjavan.ir/pe" rel="noopener">کتاب مرجع مهندسی پرامپت</a></li>
+          <li><a href="https://msjavan.ir/ml" rel="noopener">هنر چندزبانگی</a></li>
+          <li><a href="https://msjavan.ir/ca" rel="noopener">حسابرسی خدمات رایانش ابری</a></li>
+          <li><a href="https://gcra.ir" rel="noopener">معماری مرجع ابر دولت ایران</a></li>
+        </ul>
+      </div>
+      <div>
+        <h5>پیوند</h5>
+        <ul>
+          <li><a href="https://msjavan.ir" rel="noopener">msjavan.ir</a></li>
+          <li><a href="http://www.burna.ir" target="_blank" rel="noopener">مرکز نوآوری برنا</a></li>
+          <li><a href="mailto:javan.it@gmail.com">javan.it@gmail.com</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© ۱۴۰۵ — دکتر مرتضی سرگلزایی جوان</span>
+      <span>راهنمای اجرایی ابزارهای مدیریت کسب‌وکار — نسخه اول، آبان ۱۳۹۹</span>
+    </div>
+  </div>
+</footer>
+<button class="btt" id="btt" aria-label="بازگشت به بالا"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg></button>
+<script src="../assets/app.js" defer></script>
+</body>
+</html>

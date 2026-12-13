@@ -58,15 +58,70 @@
 
     <main class="layout">
       <section id="home-view" class="home-view" aria-labelledby="home-greeting" hidden>
-        <div>
-          <p id="home-greeting" class="home-greeting">سلام!</p>
-          <p id="home-counts" class="home-counts">—</p>
-          <p id="home-focus" class="home-focus"></p>
-          <form id="quick-add" class="quick-add">
-            <input id="quick-add-input" type="text" maxlength="200" placeholder="یادداشت سریع… (Enter برای افزودن)">
-            <button class="primary-btn" type="submit" title="افزودن به فهرست" aria-label="افزودن به فهرست">＋</button>
-          </form>
-          <div id="quick-edits" aria-live="polite"></div>
+        <div class="home-columns">
+          <div class="home-intro">
+            <p id="home-greeting" class="home-greeting">سلام!</p>
+            <p id="home-counts" class="home-counts">—</p>
+            <p id="home-focus" class="home-focus"></p>
+            <form id="quick-add" class="quick-add">
+              <input id="quick-add-input" type="text" maxlength="200" placeholder="یادداشت سریع… (Enter برای افزودن)">
+              <button class="primary-btn" type="submit" title="افزودن به فهرست" aria-label="افزودن به فهرست">＋</button>
+            </form>
+            <div id="quick-edits" aria-live="polite"></div>
+          </div>
+          <section class="news-panel" data-news-language="fa" aria-label="پیام‌خوان">
+            <button class="icon-btn reader-expand" type="button" data-reader-expand aria-expanded="false" aria-label="باز کردن پیام‌خوان" title="باز کردن پیام‌خوان" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4V5ZM8 9h8M8 12h5"/></svg></button>
+            <header>
+              <h2>پیام‌خوان</h2>
+              <div class="news-actions">
+                <button class="icon-btn" type="button" data-reader-collapse aria-expanded="true" aria-label="جمع کردن پیام‌خوان" title="جمع کردن پیام‌خوان"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button>
+                <button class="icon-btn news-refresh-button" type="button" data-private-report title="تازه‌سازی پیام‌خوان" aria-label="تازه‌سازی پیام‌خوان" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5M6 8a7 7 0 0 1 11-2l3 3M4 15l3 3a7 7 0 0 0 11-2"/></svg></button>
+                <button class="icon-btn news-settings-button" type="button" aria-label="تنظیمات پیام‌خوان" title="تنظیمات پیام‌خوان" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z M9.5 3h5l.5 2.7 2 .9 2.3-1.6 2.5 4.3-2.1 1.8v2l2.1 1.8-2.5 4.3-2.3-1.6-2 .9-.5 2.5h-5l-.5-2.5-2-.9-2.3 1.6-2.5-4.3 2.1-1.8v-2L2.2 9.3 4.7 5 7 6.6l2-.9Z"/></svg></button>
+              </div>
+            </header>
+            <label class="personal-message-account" hidden>حساب بله <select aria-label="حساب بله"></select></label>
+            <div class="reader-switch" data-message-filters role="group" aria-label="وضعیت پاسخ" hidden>
+              <button type="button" data-message-filter="all">همه <span></span></button>
+              <button type="button" data-message-filter="pending">بی‌پاسخ <span></span></button>
+              <button type="button" data-message-filter="replied">پاسخ‌داده <span></span></button>
+            </div>
+            <div class="social-placeholder" data-message-empty hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v12H9l-5 4V4ZM8 8h8m-8 4h5"/></svg>
+              <strong></strong><p></p>
+              <button class="primary-btn" data-message-start type="button"></button>
+            </div>
+            <ol class="personal-message-queue" data-message-queue aria-label="صف اولویت پاسخ" hidden></ol>
+            <article class="personal-message-card" aria-label="پیام جاری" hidden>
+              <div class="social-heading">
+                <button type="button" class="link-btn" data-message-back><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>صف پاسخ</button>
+                <div class="news-controls" hidden>
+                  <button type="button" class="icon-btn" data-message-step="-1" title="پیام قبلی" aria-label="پیام قبلی"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+                  <span class="news-position" aria-live="polite"></span>
+                  <button type="button" class="icon-btn" data-message-step="1" title="پیام بعدی" aria-label="پیام بعدی"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
+                </div>
+                <button type="button" class="icon-btn" data-message-expand title="نمایش بزرگ‌تر" aria-label="نمایش بزرگ‌تر" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6m0-6-7 7M4 14v6h6m-6 0 7-7"/></svg></button>
+              </div>
+              <div class="message-scroll" tabindex="0" aria-label="متن و تحلیل پیام">
+                <div class="social-heading"><h3 dir="auto"></h3><span class="personal-message-priority"></span></div>
+                <p class="news-meta" data-message-priority></p>
+                <p class="news-summary" dir="auto"></p>
+                <p class="news-meta" data-message-relation></p>
+                <details data-message-context hidden>
+                  <summary>پیام‌های دیگر گفتگو</summary>
+                  <ol></ol>
+                </details>
+                <label data-message-draft hidden>پاسخ پیشنهادی
+                  <textarea rows="3"></textarea>
+                </label>
+                <button type="button" class="ghost-btn" data-message-copy hidden>کپی پاسخ</button>
+              </div>
+              <div class="feature-actions">
+                <button type="button" class="primary-btn" data-message-reply>پاسخ پیشنهادی</button>
+                <button type="button" class="ghost-btn" data-message-task>تبدیل به تسک</button>
+              </div>
+            </article>
+            <p class="news-status" role="status"></p>
+          </section>
           <div id="home-calendar" class="home-calendar">
             <div class="hcal-head">
               <span id="hcal-title">—</span>
@@ -85,6 +140,30 @@
             </section>
             <button id="full-calendar" class="link-btn" type="button">تقویم کامل</button>
           </div>
+          <section class="news-panel" data-news-language="en" aria-label="خبرخوان">
+            <button class="icon-btn reader-expand" type="button" data-reader-expand aria-expanded="false" aria-label="باز کردن خبرخوان" title="باز کردن خبرخوان" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v14H5zM8 9h8m-8 3h8m-8 3h5"/></svg></button>
+            <header>
+              <h2>خبرخوان</h2>
+              <div class="news-actions">
+                <button class="icon-btn" type="button" data-reader-collapse aria-expanded="true" aria-label="جمع کردن خبرخوان" title="جمع کردن خبرخوان"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button>
+                <button class="icon-btn news-refresh-button" type="button" title="تازه‌سازی خبرخوان" aria-label="تازه‌سازی خبرخوان" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5M6 8a7 7 0 0 1 11-2l3 3M4 15l3 3a7 7 0 0 0 11-2"/></svg></button>
+                <button class="icon-btn news-related-button" type="button" aria-label="ارتباط خبر جاری با کارهای من" title="ارتباط خبر جاری" aria-haspopup="dialog" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 14.5l5-5 M8 16l-1 1a3 3 0 1 1-4-4l4-4a3 3 0 0 1 4 0 M16 8l1-1a3 3 0 1 1 4 4l-4 4a3 3 0 0 1-4 0"/></svg></button>
+                <button class="icon-btn news-settings-button" type="button" aria-label="تنظیمات خبرخوان" title="تنظیمات خبرخوان" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z M9.5 3h5l.5 2.7 2 .9 2.3-1.6 2.5 4.3-2.1 1.8v2l2.1 1.8-2.5 4.3-2.3-1.6-2 .9-.5 2.5h-5l-.5-2.5-2-.9-2.3 1.6-2.5-4.3 2.1-1.8v-2L2.2 9.3 4.7 5 7 6.6l2-.9Z"/></svg></button>
+              </div>
+            </header>
+            <article hidden lang="en" dir="ltr">
+              <img class="news-image" alt="" referrerpolicy="no-referrer" decoding="async" hidden>
+              <p class="news-meta"></p>
+              <h3><a target="_blank" rel="noopener noreferrer"></a></h3>
+              <p class="news-summary"></p>
+            </article>
+            <p class="news-status" role="status">در انتظار دریافت خبرها…</p>
+            <div class="news-controls" hidden>
+              <button type="button" class="ghost-btn" data-news-step="-1">خبر قبلی</button>
+              <span class="news-position" aria-live="polite"></span>
+              <button type="button" class="ghost-btn" data-news-step="1">خبر بعدی</button>
+            </div>
+          </section>
         </div>
       </section>
       <section id="dashboard-view" class="dashboard" aria-labelledby="dashboard-heading" hidden>
@@ -155,7 +234,7 @@
 
         <form id="task-form" class="task-form" hidden>
           <input id="task-title" type="text" maxlength="160" placeholder="عنوان مسئله (مثلاً: بررسی قرارداد پروژه)" required>
-          <textarea id="task-note" rows="2" maxlength="1000" placeholder="توضیح مختصر (اختیاری)"></textarea>
+          <textarea id="task-note" rows="2" placeholder="توضیح مختصر (اختیاری)"></textarea>
           <div class="form-row">
             <label>اولویت
               <select id="task-priority">
@@ -214,14 +293,25 @@
         <button id="desk-tab-okr" type="button" class="desk-menu-btn" aria-pressed="false" title="اهداف و نتایج کلیدی"><svg class="desk-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-8-8 M16 12a4 4 0 1 1-4-4 M12 12l8-8 M16 4h4v4"/></svg>OKR</button>
         <button id="desk-tab-cbi" type="button" class="desk-menu-btn" aria-pressed="false" title="تحلیل هوشمند کسب‌وکار"><svg class="desk-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16 M7 15l4-5 4 2 5-7"/></svg>CBI</button>
         <button id="desk-tab-agentic" type="button" class="desk-menu-btn" aria-pressed="false">Agentic</button>
+        <button id="desk-tab-toolbox" type="button" class="desk-menu-btn" aria-pressed="false">جعبه ابزار</button>
+        <button id="toolbox-scan" type="button" class="desk-menu-btn" title="بررسی هوشمند" aria-label="بررسی هوشمند"><svg class="desk-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5 M4 17v-5h5 M6 8a7 7 0 0 1 11-2l3 3 M4 15l3 3a7 7 0 0 0 11-2"/></svg></button>
       </nav>
       <input type="search" id="desk-search" aria-label="جستجو در پروژه‌ها و مسائل" placeholder="جستجو در پروژه‌ها و مسائل">
     </header>
+    <section id="desk-toolbox-view" aria-label="جعبه ابزار" hidden>
+      <div id="toolbox-library">
+        <p id="toolbox-count" role="status"></p>
+        <div id="toolbox-grid" class="agent-grid"></div>
+      </div>
+      <section id="toolbox-app" class="desk-side-window" aria-labelledby="toolbox-title" hidden>
+        <header><h2 id="toolbox-title"></h2><button id="toolbox-report-button" type="button" class="ghost-btn" aria-haspopup="dialog" aria-controls="toolbox-report">گزارش تفصیلی</button><div class="desk-window-controls"><button id="toolbox-book-help" type="button" class="icon-btn" title="راهنمای کتاب" aria-label="راهنمای کتاب" aria-haspopup="dialog" hidden><svg class="desk-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1Zm0 0v14M6 9h3m-3 4h3m6-4h3m-3 4h3"/></svg></button><button type="button" class="icon-btn desk-window-max" title="بزرگ‌نمایی پنجره" aria-label="بزرگ‌نمایی پنجره" aria-pressed="false">⤢</button><button id="toolbox-back" type="button" class="icon-btn" aria-label="بستن ابزار" title="بستن ابزار">×</button></div></header>
+        <div id="toolbox-content"></div>
+      </section>
+    </section>
     <section id="desk-agentic-view" class="desk-okr-view agentic-view" aria-label="عامل‌های هدف" hidden>
       <div id="agent-grid" class="agent-grid" aria-label="عامل‌ها"></div>
-      <div id="agent-context-menu" role="group" aria-label="عملیات عامل" hidden></div>
       <section id="agent-editor-window" class="desk-side-window agent-window" aria-labelledby="agent-editor-title" hidden>
-      <header><h2 id="agent-editor-title">پیکربندی عامل</h2><button id="agent-editor-close" type="button" class="icon-btn" aria-label="بستن فرم عامل">×</button></header>
+      <header><h2 id="agent-editor-title">پیکربندی عامل</h2><div class="desk-window-controls"><button type="button" class="icon-btn desk-window-max" title="بزرگ‌نمایی پنجره" aria-label="بزرگ‌نمایی پنجره" aria-pressed="false">⤢</button><button id="agent-editor-close" type="button" class="icon-btn" aria-label="بستن فرم عامل">×</button></div></header>
       <form id="agent-form" class="okr-form">
         <label>نام عامل <input name="name" required maxlength="100"></label>
         <label>هدف OKR <select name="goal" id="agent-goal" required></select></label>
@@ -239,7 +329,7 @@
       </section>
       <p id="agent-status" role="status"></p>
       <section id="agent-detail-window" class="desk-side-window agent-window" aria-labelledby="agent-detail-title" hidden>
-        <header><h2 id="agent-detail-title" tabindex="-1"></h2><button id="agent-detail-close" type="button" class="icon-btn" aria-label="بستن جزئیات عامل">×</button></header>
+        <header><h2 id="agent-detail-title" tabindex="-1"></h2><div class="desk-window-controls"><button type="button" class="icon-btn desk-window-max" title="بزرگ‌نمایی پنجره" aria-label="بزرگ‌نمایی پنجره" aria-pressed="false">⤢</button><button id="agent-detail-close" type="button" class="icon-btn" aria-label="بستن جزئیات عامل">×</button></div></header>
         <div id="agent-list"></div>
       </section>
     </section>
@@ -262,6 +352,10 @@
             <span class="agent-icon-glyph" aria-hidden="true">🤖</span>
             <bdi>تحلیل با دستیار</bdi>
           </button>
+          <button id="cbi-work-report" class="agent-icon" type="button" aria-haspopup="dialog" aria-controls="work-report" title="گزارش روزانه">
+            <span class="agent-icon-glyph" aria-hidden="true"><svg class="desk-nav-icon" viewBox="0 0 24 24"><path d="M5 4h14v17H5z M8 8h8m-8 4h8m-8 4h5 M9 2v4m6-4v4"/></svg></span>
+            <bdi>گزارش روزانه</bdi>
+          </button>
           <button id="cbi-risk-icon" class="agent-icon" type="button" aria-haspopup="dialog" aria-controls="cbi-risk-dialog" title="ریسک‌های کسب‌وکار">
             <span class="agent-icon-glyph" aria-hidden="true">⚠️<span id="cbi-risk-badge" class="agent-icon-count" hidden></span></span>
             <bdi>ریسک‌های کسب‌وکار</bdi>
@@ -272,6 +366,29 @@
           </button>
         </div>
       </div>
+      <dialog id="work-report" class="agent-artifact-dialog work-report" aria-labelledby="work-report-title">
+        <header>
+          <h2 id="work-report-title">گزارش روزانه</h2>
+          <button type="button" class="icon-btn" data-work-close aria-label="بستن گزارش روزانه">×</button>
+        </header>
+        <div class="work-report-period-controls">
+          <label for="work-report-grain">بازه</label>
+          <select id="work-report-grain"><option value="day">روز</option><option value="week">هفته</option><option value="month">ماه</option></select>
+          <button type="button" class="icon-btn" data-work-step="-1" aria-label="بازهٔ قبل" title="بازهٔ قبل">›</button>
+          <button type="button" class="ghost-btn" data-work-step="0">امروز</button>
+          <button type="button" class="icon-btn" data-work-step="1" aria-label="بازهٔ بعد" title="بازهٔ بعد">‹</button>
+        </div>
+        <p id="work-report-period" aria-live="polite"></p>
+        <dl class="work-report-metrics"></dl>
+        <p class="work-report-insight" role="status"></p>
+        <div class="work-report-advice-actions" aria-label="توصیه‌ها">
+          <button type="button" class="ghost-btn" data-work-advice="tactical" aria-label="توصیهٔ تاکتیکی" aria-pressed="false" aria-controls="work-report-advice" disabled><svg class="desk-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 5 13h6l-1 9 9-12h-6z"/></svg>تاکتیکی</button>
+          <button type="button" class="ghost-btn" data-work-advice="strategic" aria-label="توصیهٔ استراتژیک" aria-pressed="false" aria-controls="work-report-advice" disabled><svg class="desk-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm4 5-2 6-6 2 2-6z"/></svg>استراتژیک</button>
+          <button type="button" class="ghost-btn" data-work-advice="management" aria-label="توصیهٔ مدیریتی" aria-pressed="false" aria-controls="work-report-advice" disabled><svg class="desk-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4z M4 9h16 M8 13h3m-3 3h6"/></svg>مدیریتی</button>
+        </div>
+        <section id="work-report-advice" aria-live="polite" hidden></section>
+        <div id="work-report-events"></div>
+      </dialog>
       <dialog id="cbi-watch-dialog" class="agent-artifact-dialog cbi-risk-dialog" aria-labelledby="cbi-watch-title">
         <header>
           <h3 id="cbi-watch-title">پروژه‌های نیازمند توجه</h3>
@@ -313,11 +430,7 @@
       </form>
     </dialog>
     <div id="desk-grid" aria-label="پروژه‌ها"></div>
-    <div id="desk-project-menu" aria-label="عملیات پروژه" role="group" hidden>
-      <button type="button" id="desk-open-folder">باز کردن پوشهٔ پروژه</button>
-      <button type="button" id="desk-filter-project">نمایش در نمای عادی با فیلتر پروژه</button>
-      <button type="button" id="desk-manage-files">🤖 مدیریت فایل با دستیار</button>
-    </div>
+    <div id="desktop-context-menu" aria-label="عملیات مورد انتخاب‌شده" role="group" hidden></div>
     <section id="desk-matches" aria-labelledby="desk-matches-title" hidden>
       <h2 id="desk-matches-title">مسائل یافت‌شده</h2>
       <ul></ul>
@@ -454,12 +567,15 @@
     <button id="agent-notification-launcher" type="button" class="status-pill" aria-controls="agent-notification" aria-expanded="false" hidden></button>
     <button id="toggle-projects-menu" class="status-icon-btn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="projects-panel" title="فیلتر پروژه‌ها" aria-label="فیلتر پروژه‌ها">☰<span id="project-filter-count" hidden></span></button>
     <button id="desk-switch" type="button" aria-controls="desktop" aria-pressed="false" title="نمای دسکتاپ">🖥</button>
+    <button id="open-monitor-panel" class="icon-btn" type="button" aria-haspopup="dialog" aria-controls="monitor-panel" aria-label="نقطه اتصال امن، باز کردن پنل پایش" title="نقطه اتصال امن · پنل پایش">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 22s7-3 7-10V5l-7-3-7 3v7c0 7 7 10 7 10Z M7 12h3l2-4 2 7 2-3h1"/></svg>
+    </button>
     <button id="borna-status" class="status-pill" type="button" hidden title="بررسی دوبارهٔ شبکهٔ برنا"><span class="status-dot" aria-hidden="true"></span><span id="borna-state" role="status"></span></button>
     <button id="market-status" type="button" class="status-pill" title="بررسی دسترسی دستیار بازارگاه">
       <span class="status-dot" aria-hidden="true"></span><span id="market-state" role="status">اتصال چت وان</span>
     </button>
     <button id="status-pill" class="status-pill checking" type="button" title="بررسی اتصال به سرور OpenCode">
-          <span class="status-dot" aria-hidden="true"></span><span id="status-text" role="status">در حال بررسی اتصال…</span>
+          <span class="status-dot" aria-hidden="true"></span><span id="status-text" role="status">OpenCode · در حال بررسی…</span>
         </button>
     <button id="open-terminal-btn" class="icon-btn" type="button" title="باز کردن ترمینال/وب OpenCode در تب جدید" aria-label="ترمینال OpenCode"><span aria-hidden="true" dir="ltr">&gt;_</span></button>
     <div class="status-actions">
@@ -470,6 +586,138 @@
       </button>
     </div>
   </footer>
+  <dialog id="monitor-panel" class="agent-artifact-dialog monitor-panel" aria-labelledby="monitor-heading">
+    <header class="monitor-header">
+      <h2 id="monitor-heading">پایش و رخدادها <bdi>NOC / SOC</bdi></h2>
+      <div class="monitor-actions">
+        <button id="monitor-refresh" class="ghost-btn" type="button">بازخوانی</button>
+        <form method="dialog"><button class="ghost-btn" type="submit" autofocus>بستن</button></form>
+      </div>
+    </header>
+    <nav id="monitor-views" class="monitor-actions monitor-view-tabs" role="tablist" aria-label="نمای پایش">
+      <button id="monitor-tab-overview" class="ghost-btn" type="button" role="tab" data-view="overview" aria-selected="true" aria-controls="monitor-view-overview">داشبورد</button>
+      <button id="monitor-tab-health" class="ghost-btn" type="button" role="tab" data-view="health" aria-selected="false" aria-controls="monitor-view-health" tabindex="-1">سلامت سرویس‌ها</button>
+      <button id="monitor-tab-incidents" class="ghost-btn" type="button" role="tab" data-view="incidents" aria-selected="false" aria-controls="monitor-view-incidents" tabindex="-1">رخدادها</button>
+      <button id="monitor-tab-traffic" class="ghost-btn" type="button" role="tab" data-view="traffic" aria-selected="false" aria-controls="monitor-view-traffic" tabindex="-1">ترافیک شبکه</button>
+      <button id="monitor-tab-host" class="ghost-btn" type="button" role="tab" data-view="host" aria-selected="false" aria-controls="monitor-view-host" tabindex="-1">امنیت میزبان</button>
+    </nav>
+    <section id="monitor-view-overview" role="tabpanel" aria-labelledby="monitor-tab-overview">
+      <dl class="monitor-metrics">
+        <div data-tone="healthy"><dt>سرویس‌های سالم</dt><dd id="monitor-healthy">۰</dd></div>
+        <div data-tone="critical"><dt>سرویس‌های مختل</dt><dd id="monitor-impaired">۰</dd></div>
+        <div data-tone="high"><dt>هشدارهای امنیتی باز</dt><dd id="monitor-alerts">۰</dd></div>
+        <div data-tone="high"><dt>رخدادهای باز</dt><dd id="monitor-open">۰</dd></div>
+      </dl>
+      <div class="monitor-summary-grid">
+        <section class="monitor-card" aria-labelledby="monitor-overview-incidents">
+          <h3 id="monitor-overview-incidents">آخرین رخدادها</h3>
+          <ul id="monitor-recent-incidents" class="monitor-summary-list"></ul>
+        </section>
+        <section class="monitor-card" aria-labelledby="monitor-overview-traffic">
+          <h3 id="monitor-overview-traffic">ترافیک ۲۴ ساعت اخیر</h3>
+          <dl class="monitor-network-totals">
+            <div><dt>درخواست‌ها</dt><dd id="monitor-traffic-count">—</dd></div>
+            <div><dt>خطاها</dt><dd id="monitor-traffic-errors">—</dd></div>
+            <div><dt>میانهٔ زمان پاسخ</dt><dd id="monitor-traffic-median">—</dd></div>
+          </dl>
+          <button id="monitor-show-traffic" class="ghost-btn" type="button">مشاهدهٔ ترافیک</button>
+        </section>
+      </div>
+    </section>
+    <section id="monitor-view-health" role="tabpanel" aria-labelledby="monitor-tab-health" hidden>
+      <p class="monitor-heatmap-legend">
+        <span>هر خانه یک ساعت در ۲۴ ساعت اخیر است.</span>
+        <span data-state="online">سالم</span><span data-state="limited">محدود یا کند</span>
+        <span data-state="offline">مختل</span><span data-state="idle">بدون نمونه</span>
+      </p>
+      <div class="monitor-summary-grid">
+        <section class="monitor-card" aria-labelledby="monitor-health-title">
+          <h3 id="monitor-health-title">سلامت سرویس‌ها</h3>
+          <dl id="monitor-connections" class="monitor-connections"></dl>
+        </section>
+        <section class="monitor-card" aria-labelledby="monitor-shortcut-title">
+          <h3 id="monitor-shortcut-title">تاریخچهٔ سلامت <bdi>Quick Launch</bdi></h3>
+          <div id="monitor-shortcut-history" class="monitor-shortcut-history"></div>
+        </section>
+      </div>
+    </section>
+    <section id="monitor-view-incidents" class="monitor-layout" role="tabpanel" aria-labelledby="monitor-tab-incidents" hidden>
+      <section class="monitor-card" aria-labelledby="monitor-queue-title">
+        <h3 id="monitor-queue-title">صف رخدادها</h3>
+        <div class="monitor-filters">
+          <label>جست‌وجوی رخداد<input id="monitor-query" type="search" autocomplete="off"></label>
+          <label>نوع<select id="monitor-category"><option value="">همهٔ انواع</option><option value="noc">NOC</option><option value="soc">SOC</option></select></label>
+          <label>شدت<select id="monitor-severity"><option value="">همهٔ شدت‌ها</option><option value="critical">بحرانی</option><option value="high">بالا</option><option value="medium">متوسط</option><option value="low">پایین</option></select></label>
+          <label>وضعیت<select id="monitor-status"><option value="">همهٔ وضعیت‌ها</option><option value="open">باز</option><option value="review">در بررسی</option><option value="resolved">بسته</option></select></label>
+        </div>
+        <div class="monitor-table-wrap">
+          <table>
+            <thead><tr><th scope="col">رخداد</th><th scope="col">منبع</th><th scope="col">شدت</th><th scope="col">زمان</th><th scope="col">وضعیت</th></tr></thead>
+            <tbody id="monitor-queue"></tbody>
+          </table>
+        </div>
+        <p id="monitor-empty" class="muted" hidden></p>
+        <details id="monitor-soc-source">
+          <summary>منبع هشدارهای SOC</summary>
+          <form id="monitor-feed-form" class="monitor-feed-form">
+            <label>نشانی جمع‌آورندهٔ محلی <input id="monitor-feed-url" type="url" dir="ltr" spellcheck="false" placeholder="http://localhost:8765/alerts"></label>
+            <button type="submit" class="ghost-btn">ذخیرهٔ نشانی</button>
+          </form>
+          <label>ورود فایل هشدارهای JSON <input type="file" id="monitor-import" accept=".json,application/json"></label>
+          <p id="monitor-feed-status" class="muted small"></p>
+        </details>
+      </section>
+      <aside class="monitor-side">
+        <section class="monitor-card" aria-labelledby="monitor-detail-title">
+          <h3 id="monitor-detail-title">جزئیات رخداد</h3>
+          <div id="monitor-detail"></div>
+        </section>
+      </aside>
+    </section>
+    <section id="monitor-view-traffic" class="monitor-card" role="tabpanel" aria-labelledby="monitor-tab-traffic" hidden>
+      <div class="monitor-filters monitor-network-filters">
+        <label>جست‌وجوی میزبان یا عملیات<input id="monitor-traffic-query" type="search" autocomplete="off"></label>
+        <label>سرویس<select id="monitor-traffic-service"><option value="">همهٔ سرویس‌ها</option></select></label>
+        <label>نتیجه<select id="monitor-traffic-result">
+          <option value="">همهٔ نتایج</option><option value="success">موفق</option><option value="error">خطا</option>
+          <option value="opaque">پاسخ غیرقابل مشاهده</option><option value="aborted">لغو</option>
+        </select></label>
+      </div>
+      <p class="muted small">زمان تا دریافت سرآیند پاسخ و اندازهٔ قابل مشاهدهٔ پیام‌ها نمایش داده می‌شود. «—» یعنی مقدار در دسترس نیست.</p>
+      <div class="monitor-table-wrap monitor-network-table" role="region" aria-label="درخواست‌های شبکه" tabindex="0">
+        <table>
+          <thead><tr><th scope="col">زمان</th><th scope="col">سرویس</th><th scope="col">میزبان و عملیات</th><th scope="col">روش</th><th scope="col">نتیجه</th><th scope="col">زمان پاسخ</th><th scope="col">ارسال / دریافت</th></tr></thead>
+          <tbody id="monitor-traffic-rows"></tbody>
+        </table>
+      </div>
+      <p id="monitor-traffic-empty" class="muted" hidden></p>
+      <button id="monitor-traffic-more" class="ghost-btn" type="button" hidden>نمایش بیشتر</button>
+    </section>
+    <section id="monitor-view-host" role="tabpanel" aria-labelledby="monitor-tab-host" hidden>
+      <div class="monitor-summary-grid">
+        <section class="monitor-card"><h3>مرورگر و افزونه</h3><dl id="monitor-host-browser" class="monitor-connections"></dl></section>
+        <section class="monitor-card">
+          <h3>سیستم‌عامل و کنترل‌های امنیتی</h3>
+          <form id="monitor-host-form" class="monitor-feed-form">
+            <label>کلید گردآورندهٔ محلی <input id="monitor-host-key" type="password" dir="ltr" autocomplete="off" required></label>
+            <button type="submit" class="ghost-btn">اتصال و بررسی</button>
+            <button id="monitor-host-disconnect" type="button" class="ghost-btn" hidden>قطع اتصال</button>
+          </form>
+          <p id="monitor-host-status" class="muted" role="status"></p>
+          <dl id="monitor-host-controls" class="monitor-connections"></dl>
+        </section>
+      </div>
+      <section id="monitor-host-processes" class="monitor-card monitor-host-processes" hidden>
+        <h3>پردازش‌ها</h3>
+        <label>جست‌وجوی نام یا PID <input id="monitor-host-query" type="search" autocomplete="off"></label>
+        <p id="monitor-host-count" class="muted small"></p>
+        <div class="monitor-table-wrap" role="region" aria-label="فهرست پردازش‌ها" tabindex="0">
+          <table><thead><tr><th scope="col">پردازش</th><th scope="col">PID</th><th scope="col">حافظهٔ مقیم</th></tr></thead><tbody id="monitor-host-rows"></tbody></table>
+        </div>
+      </section>
+    </section>
+    <footer id="monitor-feedback" role="status" class="muted"></footer>
+  </dialog>
   <section id="scan-report" class="activity-report" aria-labelledby="activity-heading" hidden>
     <header class="activity-head">
       <div>
@@ -722,7 +970,15 @@
   </div>
 
   <!-- دستیار بصورت آواتار قابل جابهجایی -->
-  <button id="chat-avatar" class="chat-avatar" type="button" title="پرسش از OpenCode — جابهجا کردن با کشیدن" aria-label="باز کردن چت OpenCode">🤖</button>
+  <button id="chat-avatar" class="chat-avatar" type="button" title="باز کردن گفتگو · کلیک راست برای میانبرها" aria-label="باز کردن گفتگو با دستیار برنا" aria-controls="avatar-menu" aria-keyshortcuts="Shift+F10">🤖</button>
+  <div id="avatar-menu" popover="auto" role="menu" aria-label="میانبرهای آواتار">
+    <button id="avatar-quick-add-toggle" type="button" role="menuitem" aria-haspopup="dialog" aria-controls="avatar-quick-add-dialog">ثبت یادداشت</button>
+    <button id="new-session-btn" type="button" role="menuitem">جلسه جدید</button>
+    <button id="clear-chat-btn" type="button" role="menuitem">پاک کردن</button>
+    <hr role="separator">
+    <button id="avatar-merge-btn" type="button" role="menuitem">پردازش هوشمند مسائل</button>
+    <button id="avatar-inbox-btn" type="button" role="menuitem">بررسی کارتابل ورودی</button>
+  </div>
 
   <section id="chat-panel" class="chat-panel" aria-labelledby="chat-heading" hidden>
     <div class="chat-panel-head">
@@ -731,14 +987,13 @@
         <p id="session-label" class="muted small">جلسهای آغاز نشده است</p>
       </div>
       <div class="chat-window-actions">
+        <button id="avatar-menu-toggle" class="icon-btn" type="button" aria-label="میانبرهای آواتار" aria-haspopup="menu" aria-expanded="false" aria-controls="avatar-menu" title="میانبرهای آواتار">⋯</button>
         <button id="maximize-chat-panel" class="icon-btn" type="button" title="تمامصفحه" aria-label="تمامصفحه" aria-pressed="false">⤢</button>
         <button id="close-chat-panel" class="icon-btn" type="button" aria-label="بستن">✕</button>
       </div>
     </div>
     <div class="chat-head-actions">
       <button id="add-task-mode-btn" class="ghost-btn small-btn" type="button" title="در این حالت، متن شما بهعنوان توضیح تسک جدید ارسال میشود و OpenCode پروژه و اولویت را تشخیص میدهد">＋ تسک جدید</button>
-      <button id="new-session-btn" class="ghost-btn small-btn" type="button" title="شروع جلسه جدید">جلسه جدید</button>
-      <button id="clear-chat-btn" class="ghost-btn small-btn" type="button" title="پاک کردن پیامها">پاک کردن</button>
     </div>
 
     <nav id="chat-tabs" aria-label="جلسه‌های گفتگو"></nav>
@@ -770,6 +1025,45 @@
   </section>
 
   <div id="toast" class="toast" hidden></div>
+
+  <dialog id="avatar-quick-add-dialog" class="agent-artifact-dialog quick-note-dialog" aria-labelledby="avatar-quick-add-title">
+    <h2 id="avatar-quick-add-title">ثبت یادداشت</h2>
+    <form id="avatar-quick-add">
+      <label for="avatar-quick-add-input">متن یادداشت</label>
+      <textarea id="avatar-quick-add-input" rows="5" required autofocus></textarea>
+      <details id="avatar-note-options">
+        <summary>گزینه‌های اختیاری</summary>
+        <div class="quick-note-options">
+          <label>اولویت <select id="avatar-note-priority"></select></label>
+          <label>پروژه <select id="avatar-note-project"></select></label>
+          <label>هدف OKR <select id="avatar-note-goal"></select></label>
+          <label>شاخص کلیدی <select id="avatar-note-kpi" disabled></select></label>
+        </div>
+      </details>
+      <output id="avatar-quick-add-status" role="status"></output>
+      <div class="agent-notification-actions">
+        <button id="avatar-note-cancel" class="ghost-btn" type="button">انصراف</button>
+        <button class="primary-btn" type="submit">ثبت یادداشت</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="chat-note-dialog" class="agent-artifact-dialog chat-note-dialog" aria-labelledby="chat-note-title">
+    <h2 id="chat-note-title">درج پاسخ در یادداشت مسئله</h2>
+    <form id="chat-note-form">
+      <label for="chat-note-search">جست‌وجوی عنوان یا پروژه</label>
+      <input id="chat-note-search" type="search" autocomplete="off" autofocus>
+      <label for="chat-note-task">مسئله</label>
+      <select id="chat-note-task" required></select>
+      <label for="chat-note-text">متن جدید برای افزودن به یادداشت</label>
+      <textarea id="chat-note-text" rows="6" required></textarea>
+      <p id="chat-note-status" role="status"></p>
+      <div class="agent-notification-actions">
+        <button id="chat-note-cancel" class="ghost-btn" type="button">انصراف</button>
+        <button id="chat-note-save" class="primary-btn" type="submit">افزودن به یادداشت</button>
+      </div>
+    </form>
+  </dialog>
 
   <!-- فرم جلسه Nexus -->
   <div id="meeting-modal" class="modal" hidden>
@@ -809,8 +1103,183 @@
 
   <script src="js/storage.js"></script>
   <script src="js/jalali.js"></script>
-  <script src="js/opencode.js"></script>
   <script src="js/borna.js"></script>
-  <script src="js/app.js"></script>
+  <dialog id="personal-message-viewer" class="feature-dialog" aria-labelledby="personal-message-viewer-title">
+    <header>
+      <h2 id="personal-message-viewer-title" dir="auto"></h2>
+      <form method="dialog">
+        <button type="submit" class="icon-btn" aria-label="بستن پنجرهٔ پیام" title="بستن" autofocus>×</button>
+      </form>
+    </header>
+    <div class="personal-message-viewer-body" tabindex="0" aria-label="متن پیام و گفتگو">
+      <h3>آخرین پیام مخاطب</h3>
+      <p data-viewer-message dir="auto"></p>
+      <section data-viewer-context hidden>
+        <h3>پیام‌های دیگر گفتگو</h3>
+        <ol></ol>
+      </section>
+    </div>
+  </dialog>
+
+  <dialog id="social-reader-settings" class="feature-dialog" aria-labelledby="social-reader-title">
+    <header class="social-heading">
+      <h2 id="social-reader-title">تنظیمات پیام‌خوان</h2>
+      <button type="button" class="icon-btn" data-social-close aria-label="بستن تنظیمات" title="بستن"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+    </header>
+    <div class="social-nav" role="group" aria-label="بخش‌های تنظیمات">
+      <button type="button" data-social-page="contacts"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M16 4a4 4 0 0 1 0 8m2 3q4 1 4 6"/></svg>مخاطبان و قواعد</button>
+      <button type="button" data-social-page="limits"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>زمان‌بندی و خواندن</button>
+      <button type="button" data-social-page="accounts"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 15l6-6M10 7l3-3a5 5 0 0 1 7 7l-3 3M14 17l-3 3a5 5 0 0 1-7-7l3-3" /></svg>حساب‌های بله</button>
+    </div>
+    <section data-social-view="contacts" data-social-project-settings hidden>
+      <div class="social-directory">
+        <div class="social-heading">
+          <h3>فهرست سفید <span data-social-count></span></h3>
+          <button type="button" class="link-btn" data-social-contact-refresh title="دریافت ۱۰۰ مخاطب اخیر بله">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5M6 8a7 7 0 0 1 11-2l3 3M4 15l3 3a7 7 0 0 0 11-2"/></svg>دریافت دوباره
+          </button>
+        </div>
+        <label data-social-contact-source hidden>حساب بله
+          <select aria-label="حساب بله برای دریافت مخاطبان"></select>
+        </label>
+        <label class="social-search">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+          <input type="search" data-social-contact-search placeholder="جست‌وجوی نام مخاطب" aria-label="جست‌وجوی نام مخاطب">
+        </label>
+        <div class="reader-switch" role="group" aria-label="فیلتر مخاطبان">
+          <button type="button" data-social-filter="all" aria-pressed="true">همه</button>
+          <button type="button" data-social-filter="selected" aria-pressed="false">انتخاب‌شده‌ها</button>
+        </div>
+        <ul class="social-reader-allowlist" data-social-allowlist aria-label="مخاطبان اخیر و فهرست سفید"></ul>
+        <p class="social-hint" data-social-contact-status role="status"></p>
+      </div>
+      <div class="social-editor">
+        <div class="social-placeholder" data-rule-empty>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="8" r="4"/><path d="M3 20v-1a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v1m0-10 2 2 4-5"/></svg>
+          <h3>چه کسانی در صف پاسخ باشند؟</h3>
+          <p>کنار نام مخاطب تیک بزنید. سپس می‌توانید پیام‌های او را با کلیدواژه به پروژه یا مسئله وصل کنید.</p>
+          <button type="button" data-social-connect class="primary-btn">اتصال به بله</button>
+        </div>
+        <div data-rule-editor hidden>
+          <div class="social-heading">
+            <h3 tabindex="-1">قواعد <bdi data-rule-name></bdi></h3>
+            <button class="link-btn" type="button" data-directory-back>فهرست مخاطبان</button>
+          </div>
+          <p class="social-hint">برای هر موضوع، کلیدواژه‌ها را به یک پروژه یا مسئله پیوند دهید.</p>
+          <ul class="social-reader-sources" data-social-project-list aria-label="قواعد ثبت‌شدهٔ مخاطب"></ul>
+          <form data-social-project-links>
+            <input type="hidden" name="contact">
+            <label>کلیدواژه‌ها <span class="social-hint">با ویرگول یا خط جدید جدا کنید</span>
+              <textarea name="keywords" rows="2" maxlength="500" required placeholder="مثلاً تمدید، مناقصه، SLA"></textarea>
+            </label>
+            <label>پروژه<select name="project"></select></label>
+            <label>مسئلهٔ باز<select name="issue"></select></label>
+            <div class="feature-actions">
+              <button type="submit" class="primary-btn">افزودن قاعده</button>
+              <button type="button" class="ghost-btn" data-social-rule-cancel hidden>لغو ویرایش</button>
+            </div>
+            <p role="status" data-rule-status></p>
+          </form>
+        </div>
+      </div>
+      <p class="social-footnote">تیک‌ها خودکار ذخیره می‌شوند. فقط گفتگوی افراد انتخاب‌شده بررسی می‌شود و ممکن است در بله خوانده‌شده شود.</p>
+    </section>
+    <section data-social-view="limits" class="social-options" hidden>
+      <h3>بررسی پیام‌های شخصی</h3>
+      <p class="social-hint">از هر گفتگو، آخرین پیام دریافتی در صف پاسخ نمایش داده می‌شود.</p>
+      <form data-social-limits>
+        <label>حداکثر گفتگو در هر بررسی
+          <input type="number" name="recentLimit" min="1" max="30" step="1" required><span class="social-hint">۱ تا ۳۰ مخاطب از فهرست سفید</span>
+        </label>
+        <label>تعداد پیام برای تحلیل هر گفتگو
+          <input type="number" name="contextLimit" min="1" max="40" step="1" required><span class="social-hint">۱ تا ۴۰ پیام اخیر دو طرف</span>
+        </label>
+        <label>بازهٔ زمانی پیام‌ها
+          <select name="lookbackHours">
+            <option value="0">بدون محدودیت زمانی</option>
+            <option value="6">۶ ساعت اخیر</option>
+            <option value="12">۱۲ ساعت اخیر</option>
+            <option value="24">۲۴ ساعت اخیر</option>
+            <option value="72">۳ روز اخیر</option>
+            <option value="168">۷ روز اخیر</option>
+            <option value="336">۱۴ روز اخیر</option>
+            <option value="720">۳۰ روز اخیر</option>
+          </select>
+        </label>
+        <label>فاصلهٔ بررسی خودکار (دقیقه)
+          <input type="number" name="autoMinutes" min="0" max="1440" step="1" required aria-describedby="social-auto-hint">
+          <span class="social-hint" id="social-auto-hint">۰ برای خاموش کردن بررسی خودکار</span>
+        </label>
+        <p class="social-footnote">برای بررسی خودکار، تب‌های داشبورد و بله باید باز باشند. باز شدن گفتگو ممکن است پیام‌ها را خوانده‌شده کند.</p>
+        <div class="feature-actions"><button type="submit" class="primary-btn">ذخیرهٔ تنظیمات</button><p role="status"></p></div>
+      </form>
+    </section>
+    <section data-social-view="accounts" class="social-options" hidden>
+      <h3>حساب‌های بله وب</h3>
+      <ul class="social-reader-sources" data-social-accounts></ul>
+      <p class="social-hint">وارد بله وب شوید و تب مربوط به حساب را انتخاب کنید. متن پیام‌ها در همین مرورگر بررسی می‌شود.</p>
+      <form data-social-account-form>
+        <label>نام حساب<input name="label" maxlength="60" required placeholder="مثلاً بله کاری"></label>
+        <label>تب بله<select name="tab" aria-label="تب بله"></select></label>
+        <div class="feature-actions">
+          <button type="button" class="ghost-btn" data-bale-tabs>یافتن یا باز کردن بله وب</button>
+          <button type="submit" class="primary-btn" data-bale-account disabled>اتصال تب بله</button>
+        </div>
+      </form>
+      <p role="status"></p>
+    </section>
+  </dialog>
+
+  <dialog id="news-settings" class="feature-dialog" aria-labelledby="news-settings-title">
+    <h2 id="news-settings-title">تنظیمات خبرخوان</h2>
+    <form id="news-settings-form">
+      <label>موضوع‌های دلخواه خبرهای فارسی
+        <textarea name="interestsFa" rows="3" maxlength="2000" placeholder="هر موضوع در یک خط، مثلاً رایانش ابری"></textarea>
+      </label>
+      <label>موضوع‌های دلخواه خبرهای انگلیسی
+        <textarea name="interestsEn" rows="3" maxlength="2000" dir="ltr" placeholder="One topic per line, e.g. cloud computing"></textarea>
+      </label>
+      <label>دستور پالایش دستیار (System Prompt)
+        <textarea name="systemPrompt" rows="6" maxlength="4000" dir="auto"></textarea>
+      </label>
+      <label>دورهٔ به‌روزرسانی (دقیقه)
+        <input name="interval" type="number" min="15" max="1440" step="1" required>
+      </label>
+      <label><span><input type="checkbox" name="fallback"> اگر خبر مرتبط پیدا نشد، خبر تخصصی پیشنهاد بده</span></label>
+      <details>
+        <summary>منابع خبری این خبرخوان</summary>
+        <div class="news-sources"></div>
+      </details>
+      <p class="news-filter-hint">در هر نوبت، دستیار متن کوتاه خبرها را با مسائل باز، اهداف و شاخص‌های کلیدی تطبیق می‌دهد. مسائل فوری و مهم کارتابل در اولویت‌اند. در صورت قطع اتصال، پالایش محلی انجام می‌شود.</p>
+      <p role="status"></p>
+      <div class="feature-actions">
+        <button type="button" class="ghost-btn" data-news-cancel>انصراف</button>
+        <button type="submit" class="primary-btn" data-news-save>ذخیره</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="news-relations" class="feature-dialog" aria-labelledby="news-relations-title">
+    <h2 id="news-relations-title">ارتباط خبر با کارهای من</h2>
+    <p id="news-relations-story" dir="auto"></p>
+    <p id="news-relations-method" class="news-filter-hint"></p>
+    <div id="news-relations-content"></div>
+    <form method="dialog" class="feature-actions"><button class="ghost-btn">بستن</button></form>
+  </dialog>
+  <dialog id="toolbox-report" class="feature-dialog" aria-labelledby="toolbox-report-title">
+    <h2 id="toolbox-report-title"></h2>
+    <p id="toolbox-report-summary"></p>
+    <ul id="toolbox-report-matches"></ul>
+    <form method="dialog" class="feature-actions"><button class="ghost-btn">بستن</button></form>
+  </dialog>
+  <script src="js/relevance.js"></script>
+  <script src="js/news.js"></script>
+  <script src="toolbox/catalog.js"></script>
+  <script src="toolbox/mini/tool.js"></script>
+  <script src="toolbox/implementation.js"></script>
+  <script src="toolbox/break-even.js"></script>
+  <script src="toolbox/assess-inline-1.js"></script>
+  <script src="js/desktop-menu.js"></script>
+  <script src="js/toolbox.js"></script>
+  <script type="module" src="js/app.js"></script>
 </body>
 </html>

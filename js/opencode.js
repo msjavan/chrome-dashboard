@@ -17,7 +17,18 @@
  *   POST /api/session/{id}/model         تغییر مدل جلسه
  *   GET  /api/fs/list                    فهرست پوشههای پروژه
  */
-const OpenCode = (() => {
+import { monitoredFetch } from "./monitor-traffic.js";
+
+export const OpenCode = (() => {
+  function operationOf(path) {
+    const endpoint = path.split("?")[0];
+    const session = endpoint.match(/^\/api\/session\/[^/]+(?:\/(prompt|message|interrupt|model|permission))?$/);
+    if (session) return session[1] ? "/api/session/{id}/" + session[1] : "/api/session/{id}";
+    if (endpoint.startsWith("/api/fs/read/")) return "/api/fs/read/{path}";
+    if (["/api/info", "/api/session", "/api/model", "/api/fs/list", "/api/location/reload",
+      "/api/experimental/fs/write", "/api/permission"].includes(endpoint)) return endpoint;
+    return "OpenCode API";
+  }
   function baseUrl(settings) {
     return String((settings && settings.baseUrl) || DEFAULT_SETTINGS.baseUrl)
       .trim()
@@ -55,7 +66,7 @@ const OpenCode = (() => {
       if (signal.aborted) controller.abort();
       else signal.addEventListener("abort", relayAbort, { once: true });
     }
-    const timer = setTimeout(() => controller.abort(), timeout);
+    const timer = setTimeout(() => controller.abort(new DOMException("OpenCode request timed out", "TimeoutError")), timeout);
 
     const headers = {
       "content-type": contentType || (rawBody !== undefined ? "application/octet-stream" : "application/json"),
@@ -66,7 +77,7 @@ const OpenCode = (() => {
 
     let response;
     try {
-      response = await fetch(baseUrl(settings) + path, {
+      response = await monitoredFetch("OpenCode", operationOf(path), baseUrl(settings) + path, {
         method,
         headers,
         body: rawBody !== undefined ? rawBody : body === undefined ? undefined : JSON.stringify(body),
@@ -219,10 +230,12 @@ const OpenCode = (() => {
   }
 
   function prompt(settings, sessionID, text, options = {}) {
+    const body = {text};
+    if (options.system) body.system = options.system;
     return request(
       settings,
       `/api/session/${encodeURIComponent(sessionID)}/prompt`,
-      { method: "POST", body: { text }, timeout: 15000, signal: options.signal }
+      { method: "POST", body, timeout: 15000, signal: options.signal }
     );
   }
 
